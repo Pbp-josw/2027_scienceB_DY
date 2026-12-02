@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>수업 진행 &amp; 참여 · 2027 과학B</title>
+<link rel="stylesheet" href="https://hangeul.pstatic.net/hangeul_static/css/nanum-square-neo.css">
+<style>
+  :root {
+    --ink: #0B0B0C;
+    --bg: #F4F4F6;
+    --physics: #5200FF;
+    --chem: #E8004F;
+    --bio: #00C896;
+    --earth: #FFB800;
+    --font: 'NanumSquareNeo', 'NanumSquare', -apple-system, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--ink);
+    overflow: hidden;
+  }
+
+  .live-layout {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    width: 100%;
+  }
+
+  /* 상단 헤더 바 */
+  .live-topbar {
+    background: #0B0B0C;
+    color: #FFFFFF;
+    border-bottom: 3px solid #0B0B0C;
+    padding: 9px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-shrink: 0;
+    z-index: 30;
+  }
+  .live-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+  .role-pill {
+    font-size: 12px;
+    font-weight: 900;
+    padding: 4px 10px;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+  .role-pill.teacher { background: var(--physics); color: #FFFFFF; }
+  .role-pill.student { background: var(--chem); color: #FFFFFF; }
+  .role-pill.review  { background: var(--bio); color: var(--ink); }
+
+  .room-pill {
+    font-size: 12.5px;
+    font-weight: 900;
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: var(--earth);
+    color: var(--ink);
+    white-space: nowrap;
+    border: none;
+    font-family: var(--font);
+  }
+  .room-pill.clickable { cursor: pointer; }
+  .room-pill.clickable:hover { filter: brightness(1.06); }
+
+  .student-id-pill {
+    font-size: 12px;
+    font-weight: 900;
+    padding: 4px 9px;
+    border-radius: 6px;
+    background: #1E293B;
+    color: #F8FAFC;
+    border: 1.5px solid #475569;
+    white-space: nowrap;
+  }
+
+  .lesson-name {
+    font-size: 14.5px;
+    font-weight: 900;
+    color: #FFFFFF;
+    overflow-wrap: anywhere;
+  }
+  .topbar-right {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+  }
+
+  /* 버튼 공통 */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 7px 12px;
+    font-size: 12.5px;
+    font-weight: 900;
+    font-family: var(--font);
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    background: #FFFFFF;
+    color: var(--ink);
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: 2.5px 2.5px 0px rgba(0, 0, 0, 0.35);
+    white-space: nowrap;
+    user-select: none;
+  }
+  .btn:hover { transform: translateY(-1px); }
+  .btn:active { transform: translate(1px, 1px); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+  .btn-purple { background: var(--physics); color: #FFFFFF; }
+  .btn-bio { background: var(--bio); color: var(--ink); }
+  .btn-earth { background: var(--earth); color: var(--ink); }
+  .btn-yellow { background: #FEF08A; color: var(--ink); }
+  .btn-danger { background: #FFF1F2; color: #E11D48; border-color: #E11D48; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+  /* 교사 전용 URL 즉시 열기 바 */
+  .teacher-url-bar {
+    display: none;
+    background: #FEF9C3;
+    border-bottom: 2.5px solid var(--ink);
+    padding: 8px 14px;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+  body.role-teacher .teacher-url-bar { display: flex; }
+  .teacher-url-bar input {
+    flex: 1 1 200px;
+    min-width: 140px;
+    padding: 7px 10px;
+    border: 2px solid var(--ink);
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 800;
+    font-family: var(--font);
+    background: #FFFFFF;
+  }
+
+  /* 학생 상태 알림 배너 */
+  .student-sync-banner {
+    display: none;
+    background: #EEF2FF;
+    border-bottom: 2.5px solid var(--ink);
+    padding: 6px 14px;
+    font-size: 12.5px;
+    font-weight: 900;
+    color: var(--physics);
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+  body.role-student.mode-live .student-sync-banner { display: flex; }
+
+  /* 개인 필기 툴바 (S펜 / 태블릿 필기 ON 시 표시, 본인 화면 전용) */
+  .pen-toolbar {
+    display: none;
+    background: #FFFFFF;
+    border-bottom: 2.5px solid var(--ink);
+    padding: 7px 14px;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+    z-index: 25;
+  }
+  .pen-toolbar.open { display: flex; }
+  .pen-swatch {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 2.5px solid var(--ink);
+    cursor: pointer;
+    box-shadow: 1.5px 1.5px 0px var(--ink);
+  }
+  .pen-swatch.active {
+    transform: scale(1.18);
+    outline: 2.5px solid var(--physics);
+    outline-offset: 2px;
+  }
+  .pen-divider {
+    width: 2px;
+    height: 22px;
+    background: #CBD5E1;
+  }
+  .pen-chip {
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 900;
+    font-family: var(--font);
+    border: 2px solid var(--ink);
+    border-radius: 7px;
+    background: #F8FAFC;
+    color: var(--ink);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .pen-chip.active {
+    background: var(--ink);
+    color: #FFFFFF;
+  }
+
+  /* 메인 스테이지 + 투명 필기 캔버스 */
+  .stage-wrap {
+    flex: 1;
+    position: relative;
+    background: #FFFFFF;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .stage-iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+    display: block;
+    background: #FFFFFF;
+  }
+
+  /* 개인 전용 화면 전체 필기 캔버스 (절대 타인에게 공유되지 않음) */
+  .note-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 15;
+    pointer-events: none;
+  }
+  .note-canvas.drawing-active {
+    pointer-events: auto;
+    touch-action: none;
+    cursor: crosshair;
+  }
+
+  /* 개인 텍스트 메모장 드로어 */
+  .memo-drawer {
+    position: absolute;
+    right: 12px;
+    top: 12px;
+    bottom: 52px;
+    width: min(330px, calc(100% - 24px));
+    background: #FFFDF2;
+    border: 3px solid var(--ink);
+    border-radius: 14px;
+    box-shadow: 6px 6px 0px var(--ink);
+    z-index: 22;
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .memo-drawer.open { display: flex; }
+  .memo-head {
+    background: #FEF08A;
+    border-bottom: 2.5px solid var(--ink);
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 900;
+  }
+  .memo-textarea {
+    flex: 1;
+    border: none;
+    padding: 12px;
+    font-size: 14px;
+    font-weight: 700;
+    font-family: var(--font);
+    line-height: 1.6;
+    background: transparent;
+    resize: none;
+    outline: none;
+    color: var(--ink);
+  }
+  .memo-foot {
+    border-top: 2px solid #E2E8F0;
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    background: #FFFFFF;
+  }
+
+  /* 교사 전용: 입장 학생 명단 드로어 */
+  .roster-drawer {
+    position: absolute;
+    right: 12px;
+    top: 12px;
+    bottom: 52px;
+    width: min(350px, calc(100% - 24px));
+    background: #FFFFFF;
+    border: 3px solid var(--ink);
+    border-radius: 14px;
+    box-shadow: 6px 6px 0px var(--ink);
+    z-index: 24;
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .roster-drawer.open { display: flex; }
+  .roster-head {
+    background: var(--physics);
+    color: #FFFFFF;
+    border-bottom: 2.5px solid var(--ink);
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 900;
+  }
+  .roster-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .roster-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 11px;
+    background: #F8FAFC;
+    border: 2px solid var(--ink);
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 900;
+  }
+  .roster-time {
+    font-size: 11px;
+    font-weight: 800;
+    color: #64748B;
+  }
+  .roster-foot {
+    border-top: 2px solid var(--ink);
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: #F8FAFC;
+  }
+
+  /* 교사 전용: 전자칠판 대형 코드 모달 */
+  .code-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(11, 11, 12, 0.72);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 9999;
+  }
+  .code-modal-overlay.open { display: flex; }
+  .code-modal-card {
+    background: #FFFFFF;
+    border: 4px solid var(--ink);
+    border-radius: 20px;
+    box-shadow: 10px 10px 0px var(--ink);
+    padding: 32px 40px;
+    text-align: center;
+    max-width: 480px;
+    width: 100%;
+  }
+  .big-code-num {
+    font-size: clamp(56px, 12vw, 92px);
+    font-weight: 900;
+    letter-spacing: 8px;
+    color: var(--physics);
+    background: #FEF08A;
+    border: 3.5px solid var(--ink);
+    border-radius: 16px;
+    padding: 12px 20px;
+    margin: 18px 0;
+    box-shadow: 5px 5px 0px var(--ink);
+  }
+
+  /* 외부 사이트 iframe 차단 대비 안내 칩 */
+  .fallback-chip {
+    position: absolute;
+    bottom: 10px;
+    right: 12px;
+    background: rgba(11, 11, 12, 0.84);
+    color: #FFFFFF;
+    border: 2px solid #FFFFFF;
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 11.5px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    z-index: 16;
+  }
+  .fallback-chip a {
+    color: var(--earth);
+    font-weight: 900;
+    text-decoration: underline;
+  }
+
+  /* 하단 페이지 넘김 컨트롤 독 */
+  .control-dock {
+    background: #FFFFFF;
+    border-top: 3px solid var(--ink);
+    padding: 9px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-shrink: 0;
+    z-index: 30;
+  }
+  .nav-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+  }
+  .page-indicator {
+    background: #F1F5F9;
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    padding: 6px 11px;
+    font-size: 13px;
+    font-weight: 900;
+    white-space: nowrap;
+  }
+  .page-select {
+    padding: 7px 10px;
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 800;
+    font-family: var(--font);
+    background: #FFFFFF;
+    max-width: 220px;
+  }
+  .sync-status {
+    font-size: 12px;
+    font-weight: 800;
+    color: #475569;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .sync-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--bio);
+    border: 1.5px solid var(--ink);
+    display: inline-block;
+  }
+</style>
+</head>
+<body>
+
+<div class="live-layout">
+  <!-- 상단 바 -->
+  <header class="live-topbar">
+    <div class="live-meta">
+      <span class="role-pill" id="rolePill">학생 참여</span>
+      <button type="button" class="room-pill" id="roomPill" style="display:none;">수업코드 0000</button>
+      <span class="student-id-pill" id="studentIdPill" style="display:none;"></span>
+      <span class="lesson-name" id="lessonTitleDisplay">수업 로딩 중...</span>
+    </div>
+    <div class="topbar-right">
+      <button type="button" class="btn btn-yellow" id="btnTogglePen" title="내 태블릿 화면 위에만 보이는 개인 필기 (다른 사람에게 공유되지 않음)">✏️ 내 필기 OFF</button>
+      <button type="button" class="btn" id="btnToggleMemo" title="페이지별 개인 메모장 열기/닫기">📝 내 메모</button>
+      <button type="button" class="btn btn-bio" id="btnToggleRoster" style="display:none;">👥 입장 학생 (0명)</button>
+      <button type="button" class="btn btn-earth" id="btnSwitchRole" style="display:none;">🎒 학생 화면 미리보기</button>
+      <a href="index.html" id="backHomeLink" class="btn">🏠 허브로</a>
+    </div>
+  </header>
+
+  <!-- 교사 전용: 수업 중 즉시 원하는 HTML/사이트 띄우기 -->
+  <div class="teacher-url-bar" id="teacherUrlBar">
+    <span style="font-size:12.5px; font-weight:900; white-space:nowrap;">⚡ 수업 HTML/사이트 즉시 열기:</span>
+    <input type="text" id="liveUrlInput" placeholder="예: lesson-sample.html 또는 https://원하는사이트">
+    <button type="button" class="btn btn-purple" id="btnPushUrl">학생 화면에 띄우기</button>
+    <button type="button" class="btn" id="btnAddQuickPage">+ 목록에 추가</button>
+  </div>
+
+  <!-- 학생 실시간 모드 상태 바 -->
+  <div class="student-sync-banner" id="studentSyncBanner">
+    <span id="studentBannerText">🔒 교사 집중 모드: 선생님이 페이지를 넘기면 화면이 자동으로 이동합니다.</span>
+    <span id="studentPageLabel" style="font-size:12px; color:#0B0B0C;"></span>
+  </div>
+
+  <!-- 개인 화면 전체 필기 툴바 (S펜 최적화 · 100% 본인 기기 로컬 저장, 비공유) -->
+  <div class="pen-toolbar" id="penToolbar">
+    <span style="font-size:12px; font-weight:900; color:#475569;">🔒 내 화면 전용 필기:</span>
+    <button type="button" class="pen-swatch active" data-pen-color="#0B0B0C" data-pen-mode="pen" style="background:#0B0B0C;" title="검정 펜"></button>
+    <button type="button" class="pen-swatch" data-pen-color="#E8004F" data-pen-mode="pen" style="background:#E8004F;" title="빨강 펜"></button>
+    <button type="button" class="pen-swatch" data-pen-color="#2563EB" data-pen-mode="pen" style="background:#2563EB;" title="파랑 펜"></button>
+    <button type="button" class="pen-swatch" data-pen-color="#FACC15" data-pen-mode="highlighter" style="background:#FACC15;" title="형광펜"></button>
+    <span class="pen-divider"></span>
+    <button type="button" class="pen-chip" data-pen-size="2.5">얇게</button>
+    <button type="button" class="pen-chip active" data-pen-size="4.5">보통</button>
+    <button type="button" class="pen-chip" data-pen-size="9">굵게</button>
+    <button type="button" class="pen-chip" id="btnPenEraser">🧹 지우개</button>
+    <button type="button" class="pen-chip" id="btnSpenOnly" title="켜면 손바닥/손가락 터치를 무시하고 S펜으로만 필기합니다">🖊️ S펜 전용 OFF</button>
+    <span class="pen-divider"></span>
+    <button type="button" class="pen-chip" id="btnPenUndo">↩ 되돌리기</button>
+    <button type="button" class="pen-chip" id="btnPenClear">🗑️ 지우기</button>
+    <button type="button" class="btn btn-bio btn-sm" id="btnSaveNotePng">📸 필기 PNG 저장</button>
+  </div>
+
+  <!-- 메인 스테이지 + 개인 필기 캔버스 + 메모장 + 교사 입장 명단 -->
+  <main class="stage-wrap" id="stageWrap">
+    <iframe id="lessonIframe" class="stage-iframe" src="about:blank" title="수업 콘텐츠 화면" allowfullscreen></iframe>
+    <canvas id="noteCanvas" class="note-canvas"></canvas>
+
+    <!-- 개인 텍스트 메모장 (비공유 · 기기 자동 저장) -->
+    <aside class="memo-drawer" id="memoDrawer">
+      <div class="memo-head">
+        <span>📝 내 개인 메모장 (자동 저장)</span>
+        <button type="button" class="btn btn-sm" id="btnCloseMemo">✕</button>
+      </div>
+      <textarea id="memoTextarea" class="memo-textarea" placeholder="현재 페이지에서 중요한 개념이나 질문을 자유롭게 적어두세요. 이 메모는 내 태블릿에만 저장됩니다."></textarea>
+      <div class="memo-foot">
+        <span style="font-size:11px; font-weight:800; color:#64748B;">페이지별 자동 저장</span>
+        <button type="button" class="btn btn-bio btn-sm" id="btnDownloadMemo">⬇️ 메모 저장(.txt)</button>
+      </div>
+    </aside>
+
+    <!-- 교사 전용: 입장 학생 명단 패널 -->
+    <aside class="roster-drawer" id="rosterDrawer">
+      <div class="roster-head">
+        <span id="rosterHeadTitle">👥 입장한 학생 (0명)</span>
+        <button type="button" class="btn btn-sm" id="btnCloseRoster">✕</button>
+      </div>
+      <div class="roster-list" id="rosterList"></div>
+      <div class="roster-foot">
+        <span style="font-size:11px; font-weight:800; color:#64748B;">수업코드 <strong id="rosterRoomLabel"></strong></span>
+        <button type="button" class="btn btn-danger btn-sm" id="btnClearRoster">명단 비우기</button>
+      </div>
+    </aside>
+
+    <div class="fallback-chip">
+      <span>화면이 안 보이면</span>
+      <a id="openExternalLink" href="#" target="_blank" rel="noopener">새 창으로 열기 ↗</a>
+    </div>
+  </main>
+
+  <!-- 하단 페이지 넘김 컨트롤 독 -->
+  <footer class="control-dock">
+    <div class="nav-group">
+      <button type="button" class="btn btn-purple" id="btnPrevPage">◀ 이전 페이지</button>
+      <span class="page-indicator" id="pageIndicator">1 / 1</span>
+      <button type="button" class="btn btn-purple" id="btnNextPage">다음 페이지 ▶</button>
+      <select class="page-select" id="pageSelect" title="페이지 바로 이동"></select>
+    </div>
+
+    <div class="nav-group">
+      <button type="button" class="btn btn-bio" id="btnToggleLock" style="display:none;">🔒 교사 집중 모드 ON</button>
+      <span class="sync-status" id="syncStatus">
+        <span class="sync-dot"></span>
+        <span id="syncStatusText">준비됨</span>
+      </span>
+    </div>
+  </footer>
+</div>
+
+<!-- 교사 전용: 전자칠판용 대형 수업코드 모달 -->
+<div class="code-modal-overlay" id="codeModalOverlay">
+  <div class="code-modal-card">
+    <div style="font-size:15px; font-weight:900; color:#475569;">칠판 안내용 실시간 수업코드</div>
+    <div class="big-code-num" id="bigCodeNum">0000</div>
+    <p style="font-size:13.5px; font-weight:800; color:#334155; margin-bottom:18px;">
+      학생들은 메인 페이지 상단 <strong>[실시간 수업 입장]</strong>에 이 4자리 코드와 학번·이름을 입력해 바로 입장합니다.
+    </p>
+    <button type="button" class="btn btn-purple" id="btnCloseCodeModal" style="width:100%; padding:12px;">닫기</button>
+  </div>
+</div>
+
+<script>
+  const TEACHER_PIN = '0905';
+  const CURRICULUM_KEY = 'daeyoung_curriculum_data';
+  const SYNC_CONFIG_KEY = 'daeyoung_live_sync_config';
+
+  const params = new URLSearchParams(location.search);
+  const requestedTeacher = params.get('role') === 'teacher';
+  let isAuthedTeacher = false;
+  let role = 'student';
+  if (requestedTeacher) {
+    if (sessionStorage.getItem('daeyoung_teacher_authed') === 'true') {
+      isAuthedTeacher = true;
+      role = 'teacher';
+    } else {
+      const inputPin = prompt('🔒 교사 제어 비밀번호를 입력하세요:');
+      if (inputPin === TEACHER_PIN) {
+        sessionStorage.setItem('daeyoung_teacher_authed', 'true');
+        isAuthedTeacher = true;
+        role = 'teacher';
+      }
+    }
+  }
+
+  // 모드 판별: teacher / live(학생 실시간 코드 입장) / review(학생 자율 복습)
+  const isReviewMode = !isAuthedTeacher && params.get('mode') === 'review';
+  const roomCode = (params.get('room') || (isAuthedTeacher ? String(Math.floor(1000 + Math.random() * 9000)) : '')).trim();
+  const studentSid = (params.get('sid') || '').trim();
+  const studentName = (params.get('name') || '').trim();
+  const gradeId = params.get('grade') || '';
+  const unitId = params.get('unit') || '';
+  const lessonNum = parseInt(params.get('lesson') || '1', 10);
+
+  const SYNC_CHANNEL_NAME = roomCode ? `daeyoung_live_room_${roomCode}` : '';
+  const SYNC_STORAGE_KEY = roomCode ? `daeyoung_live_state_${roomCode}` : '';
+  const ROSTER_STORAGE_KEY = roomCode ? `daeyoung_live_roster_${roomCode}` : '';
+  const bc = (SYNC_CHANNEL_NAME && typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel(SYNC_CHANNEL_NAME) : null;
+
+  let pages = [
+    { title: '1. 도입 · 탐구 질문', url: 'lesson-sample.html#1', internalSlide: 0 },
+    { title: '2. 개념 · 모형 해석', url: 'lesson-sample.html#2', internalSlide: 1 },
+    { title: '3. 미니 확인 퀴즈', url: 'lesson-sample.html#3', internalSlide: 2 },
+    { title: '4. 핵심 정리', url: 'lesson-sample.html#4', internalSlide: 3 }
+  ];
+
+  let liveState = {
+    roomCode,
+    lessonTitle: isReviewMode ? '2027 과학B 자율 복습' : (role === 'teacher' ? '2027 과학B 실시간 수업' : `수업코드 ${roomCode} 연결 대기 중...`),
+    pageIndex: 0,
+    customUrl: '',
+    teacherLock: !isReviewMode,
+    updatedAt: Date.now()
+  };
+
+  let rosterMap = {};
+  let lastLoadedBaseUrl = '';
+  let firebaseDbUrl = '';
+
+  function loadSyncConfig() {
+    try {
+      const cfg = JSON.parse(localStorage.getItem(SYNC_CONFIG_KEY) || '{}');
+      firebaseDbUrl = (cfg.firebaseDbUrl || '').trim().replace(/\/+$/, '');
+    } catch {
+      firebaseDbUrl = '';
+    }
+  }
+
+  async function loadLessonInfo() {
+    // 학생이 4자리 코드만으로 입장(gradeId 없음)한 경우 교사 상태가 올 때까지 기본 안내 유지
+    if (!gradeId && !isAuthedTeacher && !isReviewMode) {
+      document.getElementById('lessonTitleDisplay').textContent = liveState.lessonTitle;
+      renderPageSelect();
+      return;
+    }
+
+    let curriculum = null;
+    try {
+      const saved = localStorage.getItem(CURRICULUM_KEY);
+      if (saved) curriculum = JSON.parse(saved);
+    } catch {}
+
+    if (!Array.isArray(curriculum)) {
+      try {
+        const res = await fetch('curriculum.json');
+        if (res.ok) curriculum = await res.json();
+      } catch {}
+    }
+
+    if (Array.isArray(curriculum)) {
+      const grade = curriculum.find(g => g.gradeId === gradeId) || curriculum[0];
+      const unit = grade && grade.units ? (grade.units.find(u => u.unitId === unitId) || grade.units[0]) : null;
+      const lesson = unit && unit.lessons ? (unit.lessons.find(l => l.n === lessonNum) || unit.lessons[0]) : null;
+
+      if (lesson) {
+        liveState.lessonTitle = `${lesson.n}차시 · ${lesson.title}`;
+        if (Array.isArray(lesson.slidePages) && lesson.slidePages.length > 0) {
+          pages = lesson.slidePages.map((p, idx) => ({
+            title: p.title || `페이지 ${idx + 1}`,
+            url: p.url || 'lesson-sample.html',
+            internalSlide: typeof p.internalSlide === 'number' ? p.internalSlide : null
+          }));
+        } else if (lesson.slideUrl && !lesson.slideUrl.startsWith('slide-view.html')) {
+          pages = [{ title: lesson.title, url: lesson.slideUrl, internalSlide: null }];
+        }
+      }
+    }
+
+    document.getElementById('lessonTitleDisplay').textContent = liveState.lessonTitle;
+    document.title = `${liveState.lessonTitle} · 2027 과학B`;
+    renderPageSelect();
+  }
+
+  function renderPageSelect() {
+    const sel = document.getElementById('pageSelect');
+    sel.innerHTML = '';
+    pages.forEach((p, idx) => {
+      const opt = document.createElement('option');
+      opt.value = String(idx);
+      opt.textContent = `${idx + 1}. ${p.title}`;
+      sel.appendChild(opt);
+    });
+  }
+
+  function updateRoleUI() {
+    const isTeacher = role === 'teacher' && isAuthedTeacher;
+    document.body.classList.toggle('role-teacher', isTeacher);
+    document.body.classList.toggle('role-student', !isTeacher);
+    document.body.classList.toggle('mode-live', !isReviewMode);
+
+    const rolePill = document.getElementById('rolePill');
+    if (isTeacher) {
+      rolePill.className = 'role-pill teacher';
+      rolePill.textContent = '👩‍🏫 교사 제어';
+    } else if (isReviewMode) {
+      rolePill.className = 'role-pill review';
+      rolePill.textContent = '📖 자율 복습';
+    } else {
+      rolePill.className = 'role-pill student';
+      rolePill.textContent = '🎒 실시간 수업';
+    }
+
+    const roomPill = document.getElementById('roomPill');
+    if (roomCode && !isReviewMode) {
+      roomPill.style.display = 'inline-flex';
+      roomPill.textContent = isTeacher ? `📢 코드 ${roomCode} (크게 보기)` : `코드 ${roomCode}`;
+      roomPill.classList.toggle('clickable', isTeacher);
+    } else {
+      roomPill.style.display = 'none';
+    }
+
+    const stuPill = document.getElementById('studentIdPill');
+    if (!isTeacher && (studentSid || studentName)) {
+      stuPill.style.display = 'inline-flex';
+      stuPill.textContent = `${studentSid} ${studentName}`.trim();
+    } else {
+      stuPill.style.display = 'none';
+    }
+
+    const switchBtn = document.getElementById('btnSwitchRole');
+    switchBtn.style.display = isAuthedTeacher ? 'inline-flex' : 'none';
+    switchBtn.textContent = isTeacher ? '🎒 학생 화면 미리보기' : '👩‍🏫 교사 제어로';
+
+    const rosterBtn = document.getElementById('btnToggleRoster');
+    rosterBtn.style.display = isTeacher ? 'inline-flex' : 'none';
+
+    const backLink = document.getElementById('backHomeLink');
+    backLink.href = isAuthedTeacher ? 'teacher.html' : 'index.html';
+    backLink.textContent = isAuthedTeacher ? '👩‍🏫 교사 허브' : '🏠 허브로';
+
+    document.getElementById('btnToggleLock').style.display = isTeacher ? 'inline-flex' : 'none';
+    document.getElementById('bigCodeNum').textContent = roomCode || '----';
+    document.getElementById('rosterRoomLabel').textContent = roomCode || '-';
+
+    updateControlsState();
+  }
+
+  function updateControlsState() {
+    const isTeacher = role === 'teacher' && isAuthedTeacher;
+    const lockedForStudent = !isTeacher && !isReviewMode && liveState.teacherLock;
+
+    const prevBtn = document.getElementById('btnPrevPage');
+    const nextBtn = document.getElementById('btnNextPage');
+    const sel = document.getElementById('pageSelect');
+    const lockBtn = document.getElementById('btnToggleLock');
+    const bannerText = document.getElementById('studentBannerText');
+
+    prevBtn.disabled = lockedForStudent || liveState.pageIndex <= 0;
+    nextBtn.disabled = lockedForStudent || liveState.pageIndex >= pages.length - 1;
+    sel.disabled = lockedForStudent;
+    sel.value = String(Math.min(liveState.pageIndex, Math.max(0, pages.length - 1)));
+
+    document.getElementById('pageIndicator').textContent = `${liveState.pageIndex + 1} / ${pages.length}`;
+    document.getElementById('studentPageLabel').textContent = `현재: ${pages[liveState.pageIndex]?.title || ''}`;
+
+    lockBtn.textContent = liveState.teacherLock ? '🔒 교사 집중 모드 ON' : '🔓 학생 자율 모드';
+    lockBtn.className = `btn ${liveState.teacherLock ? 'btn-bio' : 'btn-earth'}`;
+
+    bannerText.textContent = liveState.teacherLock
+      ? '🔒 교사 집중 모드: 선생님이 페이지를 넘기면 화면이 자동으로 이동합니다.'
+      : '🔓 학생 자율 모드: 아래 버튼으로 자유롭게 페이지를 넘겨볼 수 있습니다.';
+
+    const statusText = document.getElementById('syncStatusText');
+    if (isReviewMode) {
+      statusText.textContent = '자율 복습 모드 · 개인 필기/메모 자동 저장';
+    } else if (firebaseDbUrl) {
+      statusText.textContent = '교실 실시간 동기화 연결됨 (Firebase)';
+    } else {
+      statusText.textContent = '실시간 동기화 활성 (같은 브라우저/로컬)';
+    }
+  }
+
+  function getCurrentPageStorageId() {
+    const activePage = pages[liveState.pageIndex] || pages[0];
+    const url = liveState.customUrl || (activePage ? activePage.url : 'default');
+    return `${gradeId || roomCode || 'live'}::${url}`;
+  }
+
+  function renderCurrentPage() {
+    const iframe = document.getElementById('lessonIframe');
+    const extLink = document.getElementById('openExternalLink');
+    const urlInput = document.getElementById('liveUrlInput');
+
+    const activePage = pages[liveState.pageIndex] || pages[0];
+    const targetUrl = liveState.customUrl || (activePage ? activePage.url : 'lesson-sample.html');
+    const baseUrl = targetUrl.split('#')[0];
+
+    extLink.href = targetUrl;
+    if (role === 'teacher' && document.activeElement !== urlInput) {
+      urlInput.value = targetUrl;
+    }
+
+    if (lastLoadedBaseUrl && lastLoadedBaseUrl === baseUrl && activePage && activePage.internalSlide !== null && !liveState.customUrl) {
+      try {
+        iframe.contentWindow.postMessage({
+          type: 'TEACHER_SYNC_SLIDE',
+          slideIndex: activePage.internalSlide
+        }, '*');
+      } catch {}
+    } else {
+      lastLoadedBaseUrl = baseUrl;
+      iframe.src = targetUrl;
+    }
+
+    // 페이지 변경 시 해당 페이지의 내 개인 필기 & 메모 복원
+    loadPagePersonalNotes();
+    updateControlsState();
+  }
+
+  // =========================================================
+  // 실시간 수업 동기화 & 입장 학생 명단 (교사 <-> 학생)
+  // =========================================================
+  async function broadcastState() {
+    if (role !== 'teacher' || !isAuthedTeacher || !roomCode) return;
+    liveState.updatedAt = Date.now();
+    const payload = { ...liveState, pages };
+
+    try { localStorage.setItem(SYNC_STORAGE_KEY, JSON.stringify(payload)); } catch {}
+    if (bc) bc.postMessage({ type: 'LIVE_STATE', payload });
+
+    if (firebaseDbUrl) {
+      try {
+        await fetch(`${firebaseDbUrl}/rooms/${encodeURIComponent(roomCode)}/state.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+      } catch {}
+    }
+  }
+
+  async function announceStudentJoin() {
+    if (role === 'teacher' || isReviewMode || !roomCode) return;
+    const sid = studentSid || ('guest-' + Math.floor(1000 + Math.random() * 9000));
+    const name = studentName || '학생';
+    const record = {
+      sid,
+      name,
+      joinedAt: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+      ts: Date.now()
+    };
+
+    try {
+      const current = JSON.parse(localStorage.getItem(ROSTER_STORAGE_KEY) || '{}');
+      current[sid] = record;
+      localStorage.setItem(ROSTER_STORAGE_KEY, JSON.stringify(current));
+    } catch {}
+
+    if (bc) bc.postMessage({ type: 'STUDENT_JOIN', record });
+
+    if (firebaseDbUrl) {
+      try {
+        await fetch(`${firebaseDbUrl}/rooms/${encodeURIComponent(roomCode)}/students/${encodeURIComponent(sid)}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(record)
+        });
+      } catch {}
+    }
+  }
+
+  function renderRosterUI() {
+    const entries = Object.values(rosterMap).sort((a, b) => (a.sid || '').localeCompare(b.sid || ''));
+    const count = entries.length;
+    document.getElementById('btnToggleRoster').textContent = `👥 입장 학생 (${count}명)`;
+    document.getElementById('rosterHeadTitle').textContent = `👥 입장한 학생 (${count}명)`;
+
+    const listEl = document.getElementById('rosterList');
+    if (count === 0) {
+      listEl.innerHTML = `<div style="padding:24px 12px; text-align:center; font-size:13px; font-weight:800; color:#64748B;">아직 입장한 학생이 없습니다.<br>학생들에게 코드 <strong>${roomCode}</strong>을 알려주세요!</div>`;
+      return;
+    }
+
+    listEl.innerHTML = '';
+    entries.forEach((stu) => {
+      const row = document.createElement('div');
+      row.className = 'roster-item';
+      row.innerHTML = `
+        <span>${escapeHtml(stu.sid)} · ${escapeHtml(stu.name)}</span>
+        <span class="roster-time">${escapeHtml(stu.joinedAt || '')}</span>
+      `;
+      listEl.appendChild(row);
+    });
+  }
+
+  function loadLocalRoster() {
+    if (!ROSTER_STORAGE_KEY) return;
+    try {
+      const saved = JSON.parse(localStorage.getItem(ROSTER_STORAGE_KEY) || '{}');
+      if (saved && typeof saved === 'object') {
+        rosterMap = { ...rosterMap, ...saved };
+        renderRosterUI();
+      }
+    } catch {}
+  }
+
+  function applyIncomingState(payload) {
+    if (!payload || role === 'teacher' || isReviewMode) return;
+    if (payload.lessonTitle) {
+      liveState.lessonTitle = payload.lessonTitle;
+      document.getElementById('lessonTitleDisplay').textContent = payload.lessonTitle;
+      document.title = `${payload.lessonTitle} · 2027 과학B`;
+    }
+    if (Array.isArray(payload.pages) && payload.pages.length > 0) {
+      pages = payload.pages;
+      renderPageSelect();
+    }
+
+    const prevIdx = liveState.pageIndex;
+    const prevUrl = liveState.customUrl;
+    const prevLock = liveState.teacherLock;
+    liveState.teacherLock = payload.teacherLock !== false;
+
+    if (liveState.teacherLock) {
+      liveState.pageIndex = Math.max(0, Math.min(pages.length - 1, Number(payload.pageIndex) || 0));
+      liveState.customUrl = payload.customUrl || '';
+      if (prevIdx !== liveState.pageIndex || prevUrl !== liveState.customUrl || prevLock !== liveState.teacherLock || lastLoadedBaseUrl === '') {
+        renderCurrentPage();
+      }
+    } else {
+      if (lastLoadedBaseUrl === '') renderCurrentPage();
+      updateControlsState();
+    }
+  }
+
+  function startSyncListeners() {
+    if (isReviewMode || !roomCode) return;
+
+    if (bc) {
+      bc.onmessage = (e) => {
+        if (!e.data) return;
+        if (e.data.type === 'LIVE_STATE') {
+          applyIncomingState(e.data.payload);
+        } else if (e.data.type === 'STUDENT_JOIN' && isAuthedTeacher && e.data.record) {
+          rosterMap[e.data.record.sid] = e.data.record;
+          renderRosterUI();
+          // 새로 입장한 학생에게 현재 페이지 즉시 전송
+          broadcastState();
+        }
+      };
+    }
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === SYNC_STORAGE_KEY && e.newValue) {
+        try { applyIncomingState(JSON.parse(e.newValue)); } catch {}
+      } else if (e.key === ROSTER_STORAGE_KEY && e.newValue && isAuthedTeacher) {
+        try {
+          rosterMap = JSON.parse(e.newValue) || {};
+          renderRosterUI();
+        } catch {}
+      }
+    });
+
+    if (role === 'student') {
+      try {
+        const saved = localStorage.getItem(SYNC_STORAGE_KEY);
+        if (saved) applyIncomingState(JSON.parse(saved));
+      } catch {}
+    } else {
+      loadLocalRoster();
+    }
+
+    if (firebaseDbUrl) {
+      const poll = async () => {
+        if (role === 'student') {
+          try {
+            const res = await fetch(`${firebaseDbUrl}/rooms/${encodeURIComponent(roomCode)}/state.json`);
+            if (res.ok) {
+              const data = await res.json();
+              if (data) applyIncomingState(data);
+            }
+          } catch {}
+        } else if (isAuthedTeacher) {
+          try {
+            const res = await fetch(`${firebaseDbUrl}/rooms/${encodeURIComponent(roomCode)}/students.json`);
+            if (res.ok) {
+              const data = await res.json();
+              if (data && typeof data === 'object') {
+                rosterMap = data;
+                renderRosterUI();
+              }
+            }
+          } catch {}
+        }
+      };
+      poll();
+      setInterval(poll, 1800);
+    }
+  }
+
+  function goToPage(index) {
+    if (role !== 'teacher' && !isReviewMode && liveState.teacherLock) return;
+    liveState.pageIndex = Math.max(0, Math.min(pages.length - 1, index));
+    liveState.customUrl = '';
+    renderCurrentPage();
+    if (role === 'teacher') broadcastState();
+  }
+
+  // =========================================================
+  // 초경량 개인 화면 전체 필기 (S펜/태블릿 최적화 · 절대 비공유)
+  // =========================================================
+  const canvas = document.getElementById('noteCanvas');
+  const ctx = canvas.getContext('2d');
+  const stageWrap = document.getElementById('stageWrap');
+  const memoTextarea = document.getElementById('memoTextarea');
+
+  let penEnabled = false;
+  let penMode = 'pen'; // 'pen' | 'highlighter' | 'eraser'
+  let penColor = '#0B0B0C';
+  let penSize = 4.5;
+  let sPenOnly = false;
+  let isDrawing = false;
+  let currentStroke = null;
+  let strokes = []; // [{ mode, color, size, points: [{x, y, p}] }] (0~1 정규화 좌표로 리사이즈 대응!)
+
+  function resizeNoteCanvas() {
+    const rect = stageWrap.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+    canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    redrawAllStrokes();
+  }
+
+  function redrawAllStrokes() {
+    const w = canvas.clientWidth || 1;
+    const h = canvas.clientHeight || 1;
+    ctx.clearRect(0, 0, w, h);
+
+    strokes.forEach(st => {
+      if (!st.points || st.points.length === 0) return;
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      if (st.mode === 'eraser') {
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.strokeStyle = 'rgba(0,0,0,1)';
+        ctx.lineWidth = st.size * 3.5;
+      } else if (st.mode === 'highlighter') {
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = 0.34;
+        ctx.strokeStyle = st.color;
+        ctx.lineWidth = st.size * 3.2;
+      } else {
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = st.color;
+        ctx.lineWidth = st.size;
+      }
+
+      ctx.beginPath();
+      const p0 = st.points[0];
+      ctx.moveTo(p0.x * w, p0.y * h);
+      for (let i = 1; i < st.points.length; i++) {
+        const pt = st.points[i];
+        ctx.lineTo(pt.x * w, pt.y * h);
+      }
+      if (st.points.length === 1) {
+        ctx.lineTo(p0.x * w + 0.1, p0.y * h + 0.1);
+      }
+      ctx.stroke();
+      ctx.restore();
+    });
+  }
+
+  function savePagePersonalNotes() {
+    const key = getCurrentPageStorageId();
+    try {
+      localStorage.setItem(`daeyoung_my_strokes_${key}`, JSON.stringify(strokes));
+      localStorage.setItem(`daeyoung_my_memo_${key}`, memoTextarea.value || '');
+    } catch {}
+  }
+
+  function loadPagePersonalNotes() {
+    const key = getCurrentPageStorageId();
+    try {
+      const savedStrokes = JSON.parse(localStorage.getItem(`daeyoung_my_strokes_${key}`) || '[]');
+      strokes = Array.isArray(savedStrokes) ? savedStrokes : [];
+    } catch {
+      strokes = [];
+    }
+    try {
+      memoTextarea.value = localStorage.getItem(`daeyoung_my_memo_${key}`) || '';
+    } catch {
+      memoTextarea.value = '';
+    }
+    redrawAllStrokes();
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!penEnabled) return;
+    if (sPenOnly && e.pointerType === 'touch') return; // S펜 전용 모드: 손바닥/손가락 터치 무시
+    e.preventDefault();
+    canvas.setPointerCapture(e.pointerId);
+
+    const rect = canvas.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / (rect.width || 1);
+    const y = (e.clientY - rect.top) / (rect.height || 1);
+
+    isDrawing = true;
+    currentStroke = {
+      mode: penMode,
+      color: penColor,
+      size: penSize,
+      points: [{ x, y }]
+    };
+    strokes.push(currentStroke);
+    redrawAllStrokes();
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (!isDrawing || !currentStroke) return;
+    if (sPenOnly && e.pointerType === 'touch') return;
+    e.preventDefault();
+
+    const rect = canvas.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / (rect.width || 1);
+    const y = (e.clientY - rect.top) / (rect.height || 1);
+    currentStroke.points.push({ x, y });
+    redrawAllStrokes();
+  });
+
+  function finishStroke() {
+    if (!isDrawing) return;
+    isDrawing = false;
+    currentStroke = null;
+    savePagePersonalNotes();
+  }
+  canvas.addEventListener('pointerup', finishStroke);
+  canvas.addEventListener('pointercancel', finishStroke);
+
+  // 필기 툴바 이벤트
+  document.getElementById('btnTogglePen').addEventListener('click', () => {
+    penEnabled = !penEnabled;
+    canvas.classList.toggle('drawing-active', penEnabled);
+    document.getElementById('penToolbar').classList.toggle('open', penEnabled);
+    const btn = document.getElementById('btnTogglePen');
+    btn.textContent = penEnabled ? '✏️ 내 필기 ON' : '✏️ 내 필기 OFF';
+    btn.className = `btn ${penEnabled ? 'btn-bio' : 'btn-yellow'}`;
+    setTimeout(resizeNoteCanvas, 40);
+  });
+
+  document.querySelectorAll('.pen-swatch').forEach(sw => {
+    sw.addEventListener('click', () => {
+      document.querySelectorAll('.pen-swatch').forEach(s => s.classList.remove('active'));
+      document.getElementById('btnPenEraser').classList.remove('active');
+      sw.classList.add('active');
+      penColor = sw.dataset.penColor;
+      penMode = sw.dataset.penMode || 'pen';
+    });
+  });
+
+  document.querySelectorAll('[data-pen-size]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-pen-size]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      penSize = parseFloat(btn.dataset.penSize) || 4.5;
+    });
+  });
+
+  document.getElementById('btnPenEraser').addEventListener('click', () => {
+    penMode = 'eraser';
+    document.querySelectorAll('.pen-swatch').forEach(s => s.classList.remove('active'));
+    document.getElementById('btnPenEraser').classList.add('active');
+  });
+
+  document.getElementById('btnSpenOnly').addEventListener('click', () => {
+    sPenOnly = !sPenOnly;
+    const btn = document.getElementById('btnSpenOnly');
+    btn.classList.toggle('active', sPenOnly);
+    btn.textContent = sPenOnly ? '🖊️ S펜 전용 ON' : '🖊️ S펜 전용 OFF';
+  });
+
+  document.getElementById('btnPenUndo').addEventListener('click', () => {
+    strokes.pop();
+    redrawAllStrokes();
+    savePagePersonalNotes();
+  });
+
+  document.getElementById('btnPenClear').addEventListener('click', () => {
+    if (!confirm('현재 페이지의 내 필기를 모두 지울까요?')) return;
+    strokes = [];
+    redrawAllStrokes();
+    savePagePersonalNotes();
+  });
+
+  document.getElementById('btnSaveNotePng').addEventListener('click', () => {
+    // 흰 배경에 현재 필기를 합성해 PNG로 저장 (갤럭시 탭 갤러리/다운로드에 바로 보관!)
+    const exportCanvas = document.createElement('canvas');
+    exportCanvas.width = canvas.width;
+    exportCanvas.height = canvas.height;
+    const ectx = exportCanvas.getContext('2d');
+    ectx.fillStyle = '#FFFFFF';
+    ectx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+    ectx.drawImage(canvas, 0, 0);
+
+    const a = document.createElement('a');
+    a.href = exportCanvas.toDataURL('image/png');
+    a.download = `과학필기_${liveState.pageIndex + 1}페이지.png`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  });
+
+  // 개인 텍스트 메모장 이벤트
+  document.getElementById('btnToggleMemo').addEventListener('click', () => {
+    document.getElementById('memoDrawer').classList.toggle('open');
+  });
+  document.getElementById('btnCloseMemo').addEventListener('click', () => {
+    document.getElementById('memoDrawer').classList.remove('open');
+  });
+  memoTextarea.addEventListener('input', savePagePersonalNotes);
+  document.getElementById('btnDownloadMemo').addEventListener('click', () => {
+    const text = `[${liveState.lessonTitle} - ${pages[liveState.pageIndex]?.title || ''}]\n\n${memoTextarea.value || ''}`;
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `과학메모_${liveState.pageIndex + 1}페이지.txt`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+
+  // 교사 전용: 코드 모달 & 입장 학생 명단 드로어
+  document.getElementById('roomPill').addEventListener('click', () => {
+    if (role !== 'teacher' || !isAuthedTeacher) return;
+    document.getElementById('codeModalOverlay').classList.add('open');
+  });
+  document.getElementById('btnCloseCodeModal').addEventListener('click', () => {
+    document.getElementById('codeModalOverlay').classList.remove('open');
+  });
+  document.getElementById('codeModalOverlay').addEventListener('click', (e) => {
+    if (e.target.id === 'codeModalOverlay') e.target.classList.remove('open');
+  });
+
+  document.getElementById('btnToggleRoster').addEventListener('click', () => {
+    document.getElementById('rosterDrawer').classList.toggle('open');
+  });
+  document.getElementById('btnCloseRoster').addEventListener('click', () => {
+    document.getElementById('rosterDrawer').classList.remove('open');
+  });
+  document.getElementById('btnClearRoster').addEventListener('click', async () => {
+    if (!confirm('현재 방의 입장 학생 명단을 비울까요?')) return;
+    rosterMap = {};
+    if (ROSTER_STORAGE_KEY) localStorage.removeItem(ROSTER_STORAGE_KEY);
+    if (firebaseDbUrl && roomCode) {
+      try {
+        await fetch(`${firebaseDbUrl}/rooms/${encodeURIComponent(roomCode)}/students.json`, { method: 'DELETE' });
+      } catch {}
+    }
+    renderRosterUI();
+  });
+
+  // 페이지 네비게이션 및 교사 제어 버튼
+  document.getElementById('btnPrevPage').addEventListener('click', () => goToPage(liveState.pageIndex - 1));
+  document.getElementById('btnNextPage').addEventListener('click', () => goToPage(liveState.pageIndex + 1));
+  document.getElementById('pageSelect').addEventListener('change', (e) => goToPage(Number(e.target.value)));
+
+  document.getElementById('btnToggleLock').addEventListener('click', () => {
+    if (role !== 'teacher' || !isAuthedTeacher) return;
+    liveState.teacherLock = !liveState.teacherLock;
+    updateControlsState();
+    broadcastState();
+  });
+
+  document.getElementById('btnPushUrl').addEventListener('click', () => {
+    if (role !== 'teacher' || !isAuthedTeacher) return;
+    const url = document.getElementById('liveUrlInput').value.trim();
+    if (!url) return;
+    liveState.customUrl = url;
+    renderCurrentPage();
+    broadcastState();
+  });
+
+  document.getElementById('btnAddQuickPage').addEventListener('click', () => {
+    if (role !== 'teacher' || !isAuthedTeacher) return;
+    const url = document.getElementById('liveUrlInput').value.trim();
+    if (!url) return;
+    const title = prompt('추가할 페이지 이름을 입력하세요:', `수업 페이지 ${pages.length + 1}`);
+    if (!title) return;
+    pages.push({ title, url, internalSlide: null });
+    renderPageSelect();
+    goToPage(pages.length - 1);
+  });
+
+  document.getElementById('btnSwitchRole').addEventListener('click', () => {
+    if (!isAuthedTeacher) return;
+    role = (role === 'teacher') ? 'student' : 'teacher';
+    updateRoleUI();
+    if (role === 'teacher') broadcastState();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+    if (e.key === 'ArrowLeft') goToPage(liveState.pageIndex - 1);
+    if (e.key === 'ArrowRight') goToPage(liveState.pageIndex + 1);
+  });
+
+  window.addEventListener('resize', resizeNoteCanvas);
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  // 초기화
+  (async function init() {
+    loadSyncConfig();
+    await loadLessonInfo();
+    updateRoleUI();
+    resizeNoteCanvas();
+    if (role === 'teacher' || isReviewMode) {
+      renderCurrentPage();
+    }
+    startSyncListeners();
+    if (role === 'teacher') {
+      broadcastState();
+      renderRosterUI();
+    } else if (!isReviewMode) {
+      announceStudentJoin();
+      if (!lastLoadedBaseUrl) renderCurrentPage();
+    }
+  })();
+</script>
+</body>
+</html>

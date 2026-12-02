@@ -28,6 +28,11 @@
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
+html {
+  overflow-x: auto;
+  overflow-y: auto;
+}
+
 body {
   background-color: var(--bg-main);
   color: var(--text-main);
@@ -36,17 +41,15 @@ body {
   padding-bottom: 90px;
   position: relative;
   min-height: 100vh;
-  overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
 }
 
 /* [핵심] 배경에 몽환적으로 은은하게 퍼지는 4색 가우시안 블러 오브 (Aurora Canvas) */
 .bg-glow-container {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   z-index: -1;
   pointer-events: none;
   overflow: hidden;
@@ -102,8 +105,10 @@ body {
 }
 .header-top {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
   margin-bottom: 18px;
 }
 .school-badge {
@@ -115,9 +120,12 @@ body {
   padding: 5px 14px;
   border-radius: 6px;
   letter-spacing: 1.5px;
+  max-width: 100%;
+  overflow-wrap: break-word;
 }
 .stamp-cluster {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 .mini-stamp {
@@ -132,15 +140,19 @@ body {
   font-weight: 900;
   background: #FFFFFF;
   box-shadow: 2px 2px 0px #0B0B0C;
+  flex-shrink: 0;
 }
 
 /* 1. 메인 타이틀: 흰색 글자 + 검은 외곽선 + 3D 검은 그림자 (단 1개 단독 렌더링) */
 .hub-title {
-  font-size: clamp(38px, 6.5vw, 62px);
+  font-size: clamp(28px, 6.5vw, 62px);
   font-weight: 900;
   letter-spacing: -1px;
-  line-height: 1.1;
+  line-height: 1.15;
   margin: 10px 0 16px;
+  max-width: 100%;
+  word-break: keep-all;
+  overflow-wrap: break-word;
   
   color: #FFFFFF !important;
   -webkit-text-fill-color: #FFFFFF !important; /* 순백색 글자 */
@@ -191,43 +203,125 @@ body {
   display: inline-block;
 }
 
-/* 2. 배경 가우시안 영역 마우스 오버 시 떠오르는 과학 명언 플로팅 카드 */
+/* 2. 배경 영역 마우스 오버 시 떠오르는 과학 명언 플로팅 카드 (10초 카운트다운 바 탑재) */
 .quote-floating-card {
   position: fixed;
   pointer-events: none;
-  background: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.96);
   border: 2.5px solid #0B0B0C;
   border-radius: 12px;
   box-shadow: 4px 4px 0px #0B0B0C;
-  padding: 12px 18px;
-  max-width: 320px;
+  padding: 12px 16px 11px;
+  width: 310px;
+  max-width: calc(100vw - 32px);
   z-index: 100;
   opacity: 0;
   transform: translate(15px, 15px) scale(0.95);
-  transition: opacity 0.25s ease, transform 0.2s ease;
+  transition: opacity 0.22s ease, transform 0.2s ease;
   backdrop-filter: blur(8px);
 }
 .quote-floating-card.active {
   opacity: 1;
   transform: translate(18px, 18px) scale(1);
 }
-.quote-text {
-  font-size: 13px;
-  font-weight: 800;
+.quote-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+.quote-source-badge {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 900;
+  padding: 2px 7px;
+  border-radius: 5px;
+  border: 1.5px solid #0B0B0C;
+  background: #F1F5F9;
   color: #0B0B0C;
-  line-height: 1.45;
-  margin-bottom: 4px;
+}
+.quote-source-badge.is-student {
+  background: #00C896;
+  color: #0B0B0C;
+}
+.quote-remain-sec {
+  font-size: 11px;
+  font-weight: 900;
+  color: #475569;
+  font-variant-numeric: tabular-nums;
+}
+.quote-text {
+  font-size: 13.5px;
+  font-weight: 900;
+  color: #0B0B0C;
+  line-height: 1.48;
+  margin-bottom: 6px;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 .quote-author {
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 800;
   color: var(--color-physics);
   text-align: right;
+  margin-bottom: 8px;
+}
+.quote-timer-track {
+  width: 100%;
+  height: 7px;
+  background: #E2E8F0;
+  border: 1.5px solid #0B0B0C;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.quote-timer-fill {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--color-physics), var(--color-chem));
+  transform-origin: left center;
+  will-change: width;
+}
+
+/* 학생용 명언 입력하기 버튼 & 배너 우측 묶음 */
+.banner-right-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.btn-quote-board {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 15px;
+  font-size: 13px;
+  font-weight: 900;
+  font-family: var(--font-family);
+  background: #FEF08A;
+  color: #0B0B0C;
+  border: 2.5px solid #0B0B0C;
+  border-radius: 10px;
+  text-decoration: none;
+  box-shadow: 3px 3px 0px #0B0B0C;
+  transition: transform 0.08s, box-shadow 0.08s;
+  white-space: nowrap;
+}
+.btn-quote-board:hover {
+  transform: translateY(-1px);
+  box-shadow: 4px 4px 0px #0B0B0C;
+}
+.btn-quote-board:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0px #0B0B0C;
 }
 .hub-subtitle {
-  font-size: 19px;
+  font-size: clamp(15px, 2.4vw, 19px);
   color: var(--text-muted);
   font-weight: 800;
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 
 /* 2. 빠른 학생 입장 & 교사 모드 배너 */
@@ -319,6 +413,8 @@ body {
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
 }
 .quick-input {
   background: #EAEAEA;
@@ -331,6 +427,7 @@ body {
   box-shadow: inset 2px 2px 4px rgba(0,0,0,0.12);
   outline: none;
   width: 135px;
+  max-width: 100%;
 }
 .quick-input:focus {
   background: #FFFFFF;
@@ -347,6 +444,7 @@ body {
   cursor: pointer;
   box-shadow: 3px 3px 0px var(--color-physics);
   transition: transform 0.08s, box-shadow 0.08s;
+  white-space: nowrap;
 }
 .btn-enter:active {
   transform: translate(2px, 2px);
@@ -355,11 +453,13 @@ body {
 
 .mode-toggle {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   background: #EAEAEA;
   padding: 4px;
   border: 2.5px solid var(--text-main);
   border-radius: 10px;
+  max-width: 100%;
 }
 .toggle-btn {
   background: transparent;
@@ -452,6 +552,7 @@ body.is-teacher-mode .btn-add-grade {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 14px;
   background: #FFFFFF;
   border-bottom: 2px solid transparent;
   transition: background 0.1s;
@@ -466,6 +567,11 @@ body.is-teacher-mode .btn-add-grade {
   display: flex;
   align-items: center;
   gap: 18px;
+  flex: 1;
+  min-width: 0;
+}
+.unit-title-group > div {
+  min-width: 0;
 }
 .unit-stamp {
   width: 52px;
@@ -480,6 +586,7 @@ body.is-teacher-mode .btn-add-grade {
   box-shadow: 3px 3px 0px #0B0B0C;
   background: #FFFFFF;
   transition: all 0.25s ease;
+  flex-shrink: 0;
 }
 /* [요청 4] 단원 완료 시: 배경은 코랄색 채움 + 글자 흰색 + 테두리는 굵은 검은색(#0B0B0C)! */
 .unit-stamp.all-done {
@@ -493,12 +600,23 @@ body.is-teacher-mode .btn-add-grade {
   font-weight: 800;
   color: var(--text-muted);
   margin-bottom: 2px;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
 }
 .unit-heading {
   font-size: 23px;
   font-weight: 900;
   letter-spacing: -0.5px;
   display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.arrow-icon {
+  flex-shrink: 0;
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1;
 }
 /* 수업 제목들은 억지 효과 없이 원래의 단정하고 묵직한 포스터 스타일 유지 */
 
@@ -522,13 +640,104 @@ body.is-teacher-mode .btn-add-grade {
   background-color: #FAFAFB;
 }
 
+.lesson-main {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+
 .lesson-info {
   display: flex;
   align-items: center;
   gap: 14px;
-  flex: 1;
   min-width: 0;
   flex-wrap: wrap;
+}
+
+/* 1~8반 반별 수업 완료 체크 바 */
+.class-progress-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.class-progress-label {
+  font-size: 12px;
+  font-weight: 900;
+  color: #475569;
+  margin-right: 2px;
+  white-space: nowrap;
+}
+.class-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  height: 26px;
+  padding: 0 7px;
+  border: 2px solid #0B0B0C;
+  border-radius: 7px;
+  background: #FFFFFF;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 900;
+  font-family: var(--font-family);
+  box-shadow: 1.5px 1.5px 0px #0B0B0C;
+  user-select: none;
+  transition: transform 0.08s ease, background-color 0.12s ease;
+}
+body.is-teacher-mode .class-chip {
+  cursor: pointer;
+}
+body.is-teacher-mode .class-chip:hover {
+  transform: translateY(-1px);
+  background: #FEF9C3;
+}
+.class-chip.done {
+  background: #00C896 !important;
+  color: #0B0B0C !important;
+  border-color: #0B0B0C !important;
+}
+.class-chip-all {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+  padding: 0 9px;
+  border: 2px dashed #5200FF;
+  border-radius: 7px;
+  background: #F5F3FF;
+  color: #5200FF;
+  font-size: 11.5px;
+  font-weight: 900;
+  font-family: var(--font-family);
+  cursor: pointer;
+  user-select: none;
+}
+body.is-teacher-mode .class-chip-all {
+  display: inline-flex;
+}
+.class-chip-all:hover {
+  background: #5200FF;
+  color: #FFFFFF;
+  border-style: solid;
+}
+.class-progress-count {
+  font-size: 11.5px;
+  font-weight: 900;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #F1F5F9;
+  border: 1.5px solid #CBD5E1;
+  color: #334155;
+  white-space: nowrap;
+}
+.class-progress-count.all-done {
+  background: #00C896;
+  border-color: #0B0B0C;
+  color: #0B0B0C;
 }
 
 /* 체크 서클 뱃지: 미완료 시 깔끔한 빈 원, 완료 시 민트색 채움 + 블랙 체크 */
@@ -581,6 +790,8 @@ body.is-teacher-mode .lesson-check-circle-mini:hover {
   font-weight: 900;
   color: #0B0B0C;
   letter-spacing: -0.3px;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
 }
 
 /* 탐구 질문 (세련된 하이라이트 박스) */
@@ -593,6 +804,9 @@ body.is-teacher-mode .lesson-check-circle-mini:hover {
   border-radius: 6px;
   border: 1.5px solid #E2E8F0;
   display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
 }
 
 /* 메인 정보 (페이지 / 슬라이드 수) */
@@ -606,10 +820,12 @@ body.is-teacher-mode .lesson-check-circle-mini:hover {
 /* 6. 택타일 액션 버튼 그룹 (3D Chunky Buttons) */
 .btn-group {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   flex-shrink: 0;
   margin-left: auto;
+  max-width: 100%;
 }
 .btn-action {
   display: inline-flex;
@@ -627,6 +843,7 @@ body.is-teacher-mode .lesson-check-circle-mini:hover {
   transition: transform 0.08s, box-shadow 0.08s;
   user-select: none;
   white-space: nowrap;
+  max-width: 100%;
 }
 .btn-teacher {
   background: var(--color-physics);
@@ -670,18 +887,67 @@ body.is-teacher-mode .editable-field:focus {
   box-shadow: 0 0 0 3px rgba(82, 0, 255, 0.15);
 }
 
-/* 반응형 모바일 최적화 */
-@media (max-width: 768px) {
+/* 반응형 반화면 / 태블릿 / 모바일 최적화 */
+@media (max-width: 900px) {
   .lesson-row {
     flex-direction: column;
     align-items: flex-start;
+    gap: 14px;
   }
   .btn-group {
     width: 100%;
+    margin-left: 0;
     justify-content: flex-start;
   }
   .action-banner {
     flex-direction: column;
     align-items: stretch;
+  }
+  .mode-toggle {
+    align-self: flex-start;
+  }
+}
+
+@media (max-width: 600px) {
+  .container {
+    padding: 0 14px;
+  }
+  .hub-header {
+    padding: 36px 0 24px;
+    margin-bottom: 24px;
+  }
+  .action-banner {
+    padding: 16px;
+  }
+  .quick-input {
+    flex: 1 1 120px;
+    width: auto;
+  }
+  .teacher-data-toolbar {
+    padding: 14px;
+  }
+  .unit-summary {
+    padding: 18px 16px;
+  }
+  .unit-title-group {
+    gap: 12px;
+  }
+  .unit-stamp {
+    width: 44px;
+    height: 44px;
+    font-size: 14px;
+  }
+  .unit-heading {
+    font-size: 19px;
+  }
+  .lesson-row {
+    padding: 16px;
+  }
+  .lesson-meta {
+    white-space: normal;
+  }
+  .btn-action {
+    padding: 9px 14px;
+    font-size: 13px;
   }
 }

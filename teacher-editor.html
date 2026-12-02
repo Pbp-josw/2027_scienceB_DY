@@ -1,0 +1,1574 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>교사 전용 전체 텍스트 &amp; 포스터 편집기 · 2027 과학B</title>
+<link rel="stylesheet" href="https://hangeul.pstatic.net/hangeul_static/css/nanum-square-neo.css">
+<style>
+  :root {
+    --bg: #F4F4F6;
+    --card: #FFFFFF;
+    --ink: #0B0B0C;
+    --muted: #4A4D55;
+    --physics: #5200FF;
+    --chem: #E8004F;
+    --bio: #00C896;
+    --earth: #FFB800;
+    --border: 3px solid #0B0B0C;
+    --shadow: 5px 5px 0px #0B0B0C;
+    --shadow-sm: 3px 3px 0px #0B0B0C;
+    --font: 'NanumSquareNeo', 'NanumSquare', -apple-system, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { overflow-x: auto; overflow-y: auto; }
+  body {
+    background-color: var(--bg);
+    background-image: radial-gradient(rgba(11, 11, 12, 0.1) 1.2px, transparent 1.2px);
+    background-size: 22px 22px;
+    color: var(--ink);
+    font-family: var(--font);
+    line-height: 1.5;
+    padding-bottom: 80px;
+  }
+
+  /* 잠금 오버레이 (교사 비밀번호 인증) */
+  .lock-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(11, 11, 12, 0.72);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 9999;
+  }
+  .lock-card {
+    width: 100%;
+    max-width: 420px;
+    background: #FFFFFF;
+    border: 3.5px solid var(--ink);
+    border-radius: 16px;
+    box-shadow: 8px 8px 0px var(--ink);
+    padding: 28px;
+  }
+  .lock-card h2 {
+    font-size: 22px;
+    font-weight: 900;
+    margin-bottom: 8px;
+  }
+  .lock-card p {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 18px;
+  }
+
+  /* 상단 고정 바 */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: #0B0B0C;
+    color: #FFFFFF;
+    border-bottom: 3.5px solid #0B0B0C;
+    padding: 12px 20px;
+  }
+  .topbar-inner {
+    max-width: 1080px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .topbar-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .topbar-badge {
+    background: var(--earth);
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 900;
+    padding: 3px 10px;
+    border-radius: 6px;
+  }
+  .topbar-title h1 {
+    font-size: 18px;
+    font-weight: 900;
+  }
+  .topbar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* 버튼 공통 */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 9px 16px;
+    font-size: 13.5px;
+    font-weight: 900;
+    font-family: var(--font);
+    border: 2.5px solid var(--ink);
+    border-radius: 9px;
+    cursor: pointer;
+    text-decoration: none;
+    background: #FFFFFF;
+    color: var(--ink);
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.08s, box-shadow 0.08s;
+    user-select: none;
+    white-space: nowrap;
+  }
+  .btn:hover { transform: translateY(-1px); box-shadow: 4px 4px 0px var(--ink); }
+  .btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0px var(--ink); }
+  .btn-primary { background: var(--bio); color: var(--ink); }
+  .btn-purple { background: var(--physics); color: #FFFFFF; }
+  .btn-yellow { background: #FEF08A; color: var(--ink); }
+  .btn-danger { background: #FFF1F2; color: #E11D48; border-color: #E11D48; }
+  .btn-sm { padding: 6px 11px; font-size: 12.5px; }
+
+  .container {
+    max-width: 1080px;
+    margin: 24px auto 0;
+    padding: 0 18px;
+  }
+
+  /* 안내 배너 */
+  .tip-banner {
+    background: #FFFFFF;
+    border: var(--border);
+    border-radius: 12px;
+    box-shadow: var(--shadow-sm);
+    padding: 14px 18px;
+    margin-bottom: 20px;
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #334155;
+  }
+  .tip-banner strong { color: var(--physics); }
+
+  /* 탭 네비게이션 */
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 22px;
+  }
+  .tab-btn {
+    padding: 11px 18px;
+    font-size: 14.5px;
+    font-weight: 900;
+    font-family: var(--font);
+    background: #FFFFFF;
+    color: var(--ink);
+    border: var(--border);
+    border-radius: 11px;
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+    transition: transform 0.08s;
+  }
+  .tab-btn.active {
+    background: var(--ink);
+    color: #FFFFFF;
+    box-shadow: 3px 3px 0px var(--physics);
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* 섹션 카드 */
+  .card {
+    background: var(--card);
+    border: var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    padding: 22px;
+    margin-bottom: 22px;
+  }
+  .card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 14px;
+    margin-bottom: 16px;
+    border-bottom: 2.5px solid var(--ink);
+  }
+  .card-head h2 {
+    font-size: 18px;
+    font-weight: 900;
+  }
+  .card-desc {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+
+  /* 폼 요소 */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 14px;
+    min-width: 0;
+  }
+  .field label {
+    font-size: 13px;
+    font-weight: 900;
+    color: var(--ink);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .field input[type="text"],
+  .field input[type="number"],
+  .field input[type="password"],
+  .field select,
+  .field textarea {
+    width: 100%;
+    background: #F8FAFC;
+    border: 2.5px solid var(--ink);
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 14px;
+    font-weight: 800;
+    font-family: var(--font);
+    color: var(--ink);
+    outline: none;
+  }
+  .field input:focus,
+  .field select:focus,
+  .field textarea:focus {
+    background: #FFFFFF;
+    border-color: var(--physics);
+    box-shadow: 0 0 0 3px rgba(82, 0, 255, 0.14);
+  }
+  .field textarea {
+    min-height: 92px;
+    resize: vertical;
+  }
+  .field input[type="range"] {
+    width: 100%;
+    accent-color: var(--physics);
+    cursor: pointer;
+  }
+  .field input[type="color"] {
+    width: 48px;
+    height: 38px;
+    border: 2.5px solid var(--ink);
+    border-radius: 8px;
+    cursor: pointer;
+    background: #FFFFFF;
+    padding: 2px;
+  }
+
+  /* 스위치 체크박스 */
+  .switch-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    font-weight: 900;
+  }
+  .switch-row input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--physics);
+    cursor: pointer;
+  }
+
+  /* 실시간 미니 프리뷰 */
+  .poster-preview-box {
+    position: relative;
+    height: 120px;
+    border: 3px solid var(--ink);
+    border-radius: 12px;
+    background-color: #F4F4F6;
+    background-image: radial-gradient(rgba(11, 11, 12, 0.14) 1.2px, transparent 1.2px);
+    background-size: 18px 18px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 18px;
+  }
+  .poster-preview-words {
+    display: flex;
+    gap: 20px;
+    white-space: nowrap;
+    font-size: 42px;
+    font-weight: 900;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    paint-order: stroke fill;
+    user-select: none;
+  }
+  .poster-preview-label {
+    position: absolute;
+    bottom: 8px;
+    right: 10px;
+    background: #FFFFFF;
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 900;
+  }
+
+  /* 반복 아이템 박스 (트랙, 명언, 도장, 단원, 차시) */
+  .item-box {
+    background: #F8FAFC;
+    border: 2.5px solid var(--ink);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .item-box-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .item-tag {
+    display: inline-block;
+    background: var(--ink);
+    color: #FFFFFF;
+    font-size: 12px;
+    font-weight: 900;
+    padding: 3px 9px;
+    border-radius: 6px;
+  }
+  .inline-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px;
+  }
+
+  /* 차시 하위 박스 */
+  .lesson-subbox {
+    background: #FFFFFF;
+    border: 2px solid #CBD5E1;
+    border-radius: 10px;
+    padding: 12px;
+    margin-top: 10px;
+  }
+
+  /* 토스트 알림 */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: #0B0B0C;
+    color: #FFFFFF;
+    border: 3px solid var(--bio);
+    border-radius: 12px;
+    box-shadow: 5px 5px 0px rgba(0, 0, 0, 0.35);
+    padding: 12px 18px;
+    font-size: 14px;
+    font-weight: 900;
+    z-index: 9999;
+    opacity: 0;
+    transform: translateY(12px);
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  @media (max-width: 720px) {
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    .card { padding: 16px; }
+  }
+</style>
+</head>
+<body data-poster-config-only="true">
+
+<!-- 교사 인증 잠금 화면 -->
+<div class="lock-overlay" id="lockOverlay">
+  <div class="lock-card">
+    <h2>🔒 교사 전용 텍스트 편집기</h2>
+    <p>포스터 배경 문구, 헤더, 과학 명언, 학년·단원·차시 텍스트를 모두 수정할 수 있는 교사 전용 페이지입니다. 비밀번호를 입력해 주세요.</p>
+    <div class="field">
+      <label for="pinInput">선생님 비밀번호</label>
+      <input type="password" id="pinInput" placeholder="비밀번호 입력 후 Enter" autocomplete="off">
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button type="button" class="btn btn-purple" id="btnUnlock" style="flex:1;">잠금 해제</button>
+      <a href="teacher.html" class="btn">교사 허브로</a>
+    </div>
+  </div>
+</div>
+
+<!-- 상단 고정 툴바 -->
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="topbar-title">
+      <span class="topbar-badge">TEACHER STUDIO</span>
+      <h1>2027 과학B 전체 텍스트 편집기</h1>
+    </div>
+    <div class="topbar-actions">
+      <a href="teacher.html" class="btn btn-sm">👩‍🏫 교사 허브</a>
+      <a href="index.html" target="_blank" class="btn btn-sm">👁️ 학생 화면 보기</a>
+      <button type="button" class="btn btn-primary btn-sm" id="btnSaveAll">💾 저장하고 반영</button>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <div class="tip-banner">
+    💡 <strong>사용 팁:</strong> 여기서 수정 후 <strong>[💾 저장하고 메인에 반영]</strong>을 누르면 현재 브라우저의 메인 페이지에 즉시 적용됩니다.
+    모든 학생에게도 기본값으로 적용하려면 <strong>[💾 백업 &amp; 내보내기]</strong> 탭에서 설정 파일을 다운로드해 GitHub에 올려주세요.
+  </div>
+
+  <!-- 탭 버튼 -->
+  <nav class="tabs" id="editorTabs">
+    <button type="button" class="tab-btn active" data-tab="poster">🎨 포스터 배경 &amp; 문구</button>
+    <button type="button" class="tab-btn" data-tab="site">🏷️ 헤더 · 배너 · 명언</button>
+    <button type="button" class="tab-btn" data-tab="curriculum">📚 학년 · 단원 · 차시</button>
+    <button type="button" class="tab-btn" data-tab="backup">💾 백업 &amp; 파일 내보내기</button>
+  </nav>
+
+  <!-- =========================================================
+       탭 1: 포스터 배경 & 움직이는 과학 개념 문구
+       ========================================================= -->
+  <section class="tab-panel active" id="panel-poster">
+    <div class="card">
+      <div class="card-head">
+        <h2>🎨 배경 스타일 &amp; 실시간 미리보기</h2>
+        <label class="switch-row">
+          <input type="checkbox" id="posterEnabled">
+          <span>포스터 타이포그래피 배경 켜기</span>
+        </label>
+      </div>
+
+      <div class="poster-preview-box" id="posterPreviewBox">
+        <div class="poster-preview-words" id="posterPreviewWords">일정 성분비 법칙 ★ 복사 평형 ★ 2027 과학B</div>
+        <span class="poster-preview-label">배경 윤곽선 미리보기</span>
+      </div>
+
+      <div class="grid-3">
+        <div class="field">
+          <label><span>배경 글씨 진하기</span><span id="valOpacity">0.16</span></label>
+          <input type="range" id="posterOpacity" min="0.04" max="0.40" step="0.01">
+        </div>
+        <div class="field">
+          <label><span>윤곽선 두께 (px)</span><span id="valStroke">3.5px</span></label>
+          <input type="range" id="posterStroke" min="1.5" max="6" step="0.5">
+        </div>
+        <div class="field">
+          <label><span>포스터 기울기 (°)</span><span id="valTilt">-4°</span></label>
+          <input type="range" id="posterTilt" min="-12" max="12" step="1">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>📢 상단 검정 티커 리본 문구</h2>
+      </div>
+      <p class="card-desc">페이지 맨 위 검은 띠에 흐르는 문구입니다. <strong>한 줄에 하나씩</strong> 입력해 주세요.</p>
+      <div class="field">
+        <label for="ribbonTextarea">티커 리본 항목 목록</label>
+        <textarea id="ribbonTextarea" placeholder="한 줄에 하나의 문구를 입력하세요"></textarea>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>⚡ 배경에서 움직이는 대형 과학 개념 트랙</h2>
+        <button type="button" class="btn btn-yellow btn-sm" id="btnAddTrack">+ 트랙 추가</button>
+      </div>
+      <p class="card-desc">각 줄(트랙)에 흐를 과학 개념 단어들을 <strong>쉼표(,)</strong>로 구분해 자유롭게 수정하세요.</p>
+      <div id="tracksContainer"></div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       탭 2: 헤더 · 입장 배너 · 도장 · 과학 명언
+       ========================================================= -->
+  <section class="tab-panel" id="panel-site">
+    <div class="card">
+      <div class="card-head">
+        <h2>🏷️ 메인 헤더 &amp; 타이틀 텍스트</h2>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="sitePageTitle">브라우저 탭 제목</label>
+          <input type="text" id="sitePageTitle">
+        </div>
+        <div class="field">
+          <label for="siteSchoolBadge">상단 검은 학교 뱃지</label>
+          <input type="text" id="siteSchoolBadge">
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="siteMainTitle">메인 대형 타이틀</label>
+          <input type="text" id="siteMainTitle">
+        </div>
+        <div class="field">
+          <label for="siteSubtitle">메인 부제목</label>
+          <input type="text" id="siteSubtitle">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>⭕ 우측 상단 미니 과목 도장</h2>
+        <button type="button" class="btn btn-yellow btn-sm" id="btnAddStamp">+ 도장 추가</button>
+      </div>
+      <div id="stampsContainer"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>🚀 빠른 학생 입장 배너 텍스트</h2>
+      </div>
+      <div class="grid-3">
+        <div class="field">
+          <label for="siteLoginLabel">입장 라벨 문구</label>
+          <input type="text" id="siteLoginLabel">
+        </div>
+        <div class="field">
+          <label for="siteRoomCode">기본 수업코드 (4자리)</label>
+          <input type="text" id="siteRoomCode" maxlength="8">
+        </div>
+        <div class="field">
+          <label for="siteEnterBtn">입장 버튼 글자</label>
+          <input type="text" id="siteEnterBtn">
+        </div>
+      </div>
+      <div class="field">
+        <label for="siteEnterAlert">입장 버튼 클릭 시 알림 문구</label>
+        <input type="text" id="siteEnterAlert">
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>💬 배경 마우스 오버 과학 명언 카드</h2>
+        <button type="button" class="btn btn-yellow btn-sm" id="btnAddQuote">+ 명언 추가</button>
+      </div>
+      <p class="card-desc">배경 여백에 마우스를 올렸을 때 번갈아 뜨는 과학 명언 목록입니다.</p>
+      <div id="quotesContainer"></div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       탭 3: 학년 · 단원 · 차시 전체 편집
+       ========================================================= -->
+  <section class="tab-panel" id="panel-curriculum">
+    <div class="card">
+      <div class="card-head">
+        <h2>📚 학년 · 단원 · 차시 텍스트 관리</h2>
+        <button type="button" class="btn btn-yellow btn-sm" id="btnAddGradeEditor">+ 새 학년 추가</button>
+      </div>
+      <p class="card-desc">학년 이름, 단원명, 과목 도장/색상, 차시 제목, 탐구 질문, 쪽수까지 모든 교육과정 텍스트를 수정할 수 있습니다.</p>
+      <div id="curriculumEditorContainer"></div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       탭 4: 통합 백업 & GitHub 반영용 코드 내보내기
+       ========================================================= -->
+  <section class="tab-panel" id="panel-backup">
+    <div class="card">
+      <div class="card-head">
+        <h2>📡 교실 실시간 페이지 넘김 동기화 설정 (선택)</h2>
+      </div>
+      <p class="card-desc">
+        비워두어도 같은 PC/브라우저 탭 간에는 즉시 교사 페이지 넘김이 동기화됩니다.
+        교실의 <strong>학생 30대 태블릿/크롬북을 실시간으로 원격 동기화</strong>하려면 무료 Firebase Realtime Database 주소 1줄만 입력하세요.
+      </p>
+      <div class="field" style="margin-bottom:0;">
+        <label for="firebaseDbUrlInput">Firebase Realtime Database URL (선택 입력)</label>
+        <input type="text" id="firebaseDbUrlInput" placeholder="예: https://my-science-lab-default-rtdb.asia-southeast1.firebasedatabase.app">
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>💾 통합 설정 백업 &amp; 복원 (1개 파일)</h2>
+      </div>
+      <p class="card-desc">포스터 배경 + 헤더/명언 + 학년/단원/차시 + 1~8반 수업 완료 현황을 JSON 파일 1개로 저장하거나 다른 컴퓨터에서 불러옵니다.</p>
+      <div style="display:flex; flex-wrap:wrap; gap:10px;">
+        <button type="button" class="btn btn-primary" id="btnExportBundle">💾 전체 설정 JSON 백업 저장</button>
+        <label class="btn" style="cursor:pointer;">
+          📥 전체 설정 JSON 불러오기
+          <input type="file" id="importBundleInput" accept=".json" style="display:none;">
+        </label>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>🌐 GitHub 저장소 영구 반영용 파일 다운로드</h2>
+      </div>
+      <p class="card-desc">
+        편집한 내용을 <strong>학생들 PC에서도 기본값으로 보이게</strong> 하려면, 아래 파일들을 내려받아 GitHub 저장소의 같은 파일에 덮어쓰면 됩니다.
+      </p>
+      <div style="display:flex; flex-wrap:wrap; gap:10px;">
+        <button type="button" class="btn btn-yellow" id="btnDownloadPosterJs">⬇️ poster-bg.js 다운로드</button>
+        <button type="button" class="btn btn-yellow" id="btnDownloadSiteJs">⬇️ site-config.js 다운로드</button>
+        <button type="button" class="btn btn-yellow" id="btnDownloadCurriculumJson">⬇️ curriculum.json 다운로드</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>🔄 기본값으로 되돌리기</h2>
+      </div>
+      <p class="card-desc">언제든 원래 디자인과 기본 텍스트로 깨끗하게 복원할 수 있습니다.</p>
+      <div style="display:flex; flex-wrap:wrap; gap:10px;">
+        <button type="button" class="btn btn-danger" id="btnResetPoster">포스터 배경만 초기화</button>
+        <button type="button" class="btn btn-danger" id="btnResetSite">헤더·명언만 초기화</button>
+        <button type="button" class="btn btn-danger" id="btnResetAll">전체 설정 모두 초기화</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast">저장되었습니다!</div>
+
+<!-- 공통 기본값 & PDF 저장소 모듈 로드 -->
+<script src="site-config.js"></script>
+<script src="poster-bg.js"></script>
+<script src="pdf-storage.js"></script>
+
+<script>
+  const TEACHER_PIN = '0905';
+  const CURRICULUM_KEY = 'daeyoung_curriculum_data';
+  const POSTER_MODE_KEY = 'daeyoung_poster_mode';
+  const COMPLETED_CLASSES_KEY = 'daeyoung_completed_classes';
+  const LIVE_SYNC_CONFIG_KEY = 'daeyoung_live_sync_config';
+  const STUDENT_QUOTES_KEY = 'daeyoung_student_quotes';
+
+  // 편집 상태 객체
+  let posterState = {};
+  let siteState = {};
+  let curriculumState = [];
+
+  // 기본 교육과정 폴백 (file:// 에서 fetch 불가 시 대비)
+  const FALLBACK_CURRICULUM = [
+    {
+      gradeId: 'grade-3',
+      gradeName: '3학년 과학B',
+      units: [
+        {
+          unitId: 'unit-3-chem-1', subject: '화학', stamp: '化', color: '#E8004F',
+          major: 'Ⅰ. 화학 반응의 규칙과 에너지 변화', minor: '2. 화학 반응의 규칙',
+          title: '일정한 질량비로 결합하는 원소',
+          lessons: [
+            { n: 1, title: '일정 성분비 법칙_모형 해석', question: 'A와 2B는 왜 항상 일정한 질량비로 결합할까?', pages: '32~33p', slides: 10 },
+            { n: 2, title: '한계 반응물과 양적 관계', question: '구리와 산소가 반응할 때 한쪽이 남으면 어떻게 될까?', pages: '34~35p', slides: 12 }
+          ]
+        }
+      ]
+    }
+  ];
+
+  // 토스트 표시
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  // 교사 잠금 처리
+  function initAuth() {
+    const overlay = document.getElementById('lockOverlay');
+    const pinInput = document.getElementById('pinInput');
+    const btnUnlock = document.getElementById('btnUnlock');
+
+    if (sessionStorage.getItem('daeyoung_teacher_authed') === 'true') {
+      overlay.style.display = 'none';
+      return;
+    }
+
+    const tryUnlock = () => {
+      if (pinInput.value === TEACHER_PIN) {
+        sessionStorage.setItem('daeyoung_teacher_authed', 'true');
+        overlay.style.display = 'none';
+        showToast('🔓 교사 편집기 잠금이 해제되었습니다.');
+      } else {
+        alert('❌ 비밀번호가 올바르지 않습니다.');
+        pinInput.value = '';
+        pinInput.focus();
+      }
+    };
+
+    btnUnlock.addEventListener('click', tryUnlock);
+    pinInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') tryUnlock();
+    });
+    setTimeout(() => pinInput.focus(), 80);
+  }
+
+  // 데이터 로드
+  async function loadAllState() {
+    // 1) 포스터 설정
+    const savedPoster = localStorage.getItem(window.POSTER_CONFIG_STORAGE_KEY);
+    const defaultPoster = JSON.parse(JSON.stringify(window.DEFAULT_POSTER_CONFIG));
+    try {
+      posterState = savedPoster ? { ...defaultPoster, ...JSON.parse(savedPoster) } : defaultPoster;
+    } catch {
+      posterState = defaultPoster;
+    }
+    const savedMode = localStorage.getItem(POSTER_MODE_KEY);
+    if (savedMode) posterState.enabled = savedMode === 'on';
+
+    // 2) 사이트 전역 텍스트
+    siteState = window.loadSiteConfig();
+
+    // 3) 교육과정
+    const savedCurr = localStorage.getItem(CURRICULUM_KEY);
+    if (savedCurr) {
+      try {
+        curriculumState = JSON.parse(savedCurr);
+      } catch {
+        curriculumState = null;
+      }
+    }
+    if (!Array.isArray(curriculumState) || curriculumState.length === 0) {
+      try {
+        const res = await fetch('curriculum.json');
+        if (res.ok) {
+          curriculumState = await res.json();
+        } else {
+          throw new Error();
+        }
+      } catch {
+        curriculumState = JSON.parse(JSON.stringify(FALLBACK_CURRICULUM));
+      }
+    }
+
+    // 4) 교실 실시간 동기화 URL 로드
+    try {
+      const syncCfg = JSON.parse(localStorage.getItem(LIVE_SYNC_CONFIG_KEY) || '{}');
+      const syncInput = document.getElementById('firebaseDbUrlInput');
+      if (syncInput) syncInput.value = syncCfg.firebaseDbUrl || '';
+    } catch {}
+
+    renderAllPanels();
+  }
+
+  // 전체 패널 렌더링
+  function renderAllPanels() {
+    renderPosterPanel();
+    renderSitePanel();
+    renderCurriculumPanel();
+  }
+
+  // =========================================================
+  // 탭 1: 포스터 배경 렌더링 & 이벤트
+  // =========================================================
+  function updatePosterPreview() {
+    const previewWords = document.getElementById('posterPreviewWords');
+    const opacity = parseFloat(document.getElementById('posterOpacity').value);
+    const stroke = document.getElementById('posterStroke').value + 'px';
+    const tilt = parseInt(document.getElementById('posterTilt').value, 10);
+
+    document.getElementById('valOpacity').textContent = opacity.toFixed(2);
+    document.getElementById('valStroke').textContent = stroke;
+    document.getElementById('valTilt').textContent = tilt + '°';
+
+    posterState.enabled = document.getElementById('posterEnabled').checked;
+    posterState.opacity = opacity;
+    posterState.strokeWidth = stroke;
+    posterState.tiltDeg = tilt;
+
+    const firstTrack = posterState.tracks[0];
+    const sampleText = firstTrack && firstTrack.words.length > 0
+      ? firstTrack.words.slice(0, 3).join(' ' + (firstTrack.symbol || '★') + ' ')
+      : '2027 과학B ★ SCIENCE LAB';
+    previewWords.textContent = sampleText;
+    previewWords.style.webkitTextStroke = `${stroke} ${firstTrack ? firstTrack.accent : '#0B0B0C'}`;
+    previewWords.style.opacity = String(Math.min(1, opacity * 3.2));
+    previewWords.style.transform = `rotate(${tilt}deg)`;
+  }
+
+  function renderPosterPanel() {
+    document.getElementById('posterEnabled').checked = posterState.enabled !== false;
+    document.getElementById('posterOpacity').value = posterState.opacity ?? 0.16;
+    document.getElementById('posterStroke').value = parseFloat(posterState.strokeWidth) || 3.5;
+    document.getElementById('posterTilt').value = posterState.tiltDeg ?? -4;
+    document.getElementById('ribbonTextarea').value = (posterState.ribbonItems || []).join('\n');
+
+    renderTracksList();
+    updatePosterPreview();
+  }
+
+  function renderTracksList() {
+    const wrap = document.getElementById('tracksContainer');
+    wrap.innerHTML = '';
+
+    posterState.tracks.forEach((tr, idx) => {
+      const box = document.createElement('div');
+      box.className = 'item-box';
+      box.innerHTML = `
+        <div class="item-box-head">
+          <span class="item-tag">트랙 ${idx + 1}</span>
+          <button type="button" class="btn btn-danger btn-sm" data-del-track="${idx}">삭제</button>
+        </div>
+        <div class="field">
+          <label>흐르는 과학 개념 단어들 (쉼표로 구분)</label>
+          <input type="text" data-track-words="${idx}" value="${escapeAttr((tr.words || []).join(', '))}">
+        </div>
+        <div class="inline-row">
+          <div class="field" style="flex:0 0 90px; margin-bottom:0;">
+            <label>기호/한자</label>
+            <input type="text" data-track-symbol="${idx}" value="${escapeAttr(tr.symbol || '★')}" maxlength="4">
+          </div>
+          <div class="field" style="flex:0 0 70px; margin-bottom:0;">
+            <label>강조색</label>
+            <input type="color" data-track-accent="${idx}" value="${tr.accent || '#5200FF'}">
+          </div>
+          <div class="field" style="flex:1 1 130px; margin-bottom:0;">
+            <label>이동 방향</label>
+            <select data-track-dir="${idx}">
+              <option value="left" ${tr.direction !== 'right' ? 'selected' : ''}>← 왼쪽으로 흐르기</option>
+              <option value="right" ${tr.direction === 'right' ? 'selected' : ''}>→ 오른쪽으로 흐르기</option>
+            </select>
+          </div>
+          <div class="field" style="flex:1 1 120px; margin-bottom:0;">
+            <label>속도 (초, 작을수록 빠름)</label>
+            <input type="number" min="10" max="120" data-track-speed="${idx}" value="${tr.speedSec || 38}">
+          </div>
+        </div>
+      `;
+      wrap.appendChild(box);
+    });
+
+    wrap.querySelectorAll('[data-track-words]').forEach(el => {
+      el.addEventListener('input', () => {
+        const i = Number(el.dataset.trackWords);
+        posterState.tracks[i].words = el.value.split(',').map(s => s.trim()).filter(Boolean);
+        if (i === 0) updatePosterPreview();
+      });
+    });
+    wrap.querySelectorAll('[data-track-symbol]').forEach(el => {
+      el.addEventListener('input', () => {
+        const i = Number(el.dataset.trackSymbol);
+        posterState.tracks[i].symbol = el.value.trim() || '★';
+        if (i === 0) updatePosterPreview();
+      });
+    });
+    wrap.querySelectorAll('[data-track-accent]').forEach(el => {
+      el.addEventListener('input', () => {
+        const i = Number(el.dataset.trackAccent);
+        posterState.tracks[i].accent = el.value;
+        if (i === 0) updatePosterPreview();
+      });
+    });
+    wrap.querySelectorAll('[data-track-dir]').forEach(el => {
+      el.addEventListener('change', () => {
+        posterState.tracks[Number(el.dataset.trackDir)].direction = el.value;
+      });
+    });
+    wrap.querySelectorAll('[data-track-speed]').forEach(el => {
+      el.addEventListener('input', () => {
+        posterState.tracks[Number(el.dataset.trackSpeed)].speedSec = Math.max(10, Number(el.value) || 38);
+      });
+    });
+    wrap.querySelectorAll('[data-del-track]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (posterState.tracks.length <= 1) {
+          alert('최소 1개 이상의 트랙이 필요합니다.');
+          return;
+        }
+        posterState.tracks.splice(Number(btn.dataset.delTrack), 1);
+        renderTracksList();
+        updatePosterPreview();
+      });
+    });
+  }
+
+  // =========================================================
+  // 탭 2: 사이트 헤더 · 도장 · 배너 · 명언 렌더링
+  // =========================================================
+  function renderSitePanel() {
+    document.getElementById('sitePageTitle').value = siteState.pageTitle || '';
+    document.getElementById('siteSchoolBadge').value = siteState.schoolBadge || '';
+    document.getElementById('siteMainTitle').value = siteState.mainTitle || '';
+    document.getElementById('siteSubtitle').value = siteState.subtitle || '';
+    document.getElementById('siteLoginLabel').value = siteState.loginLabel || '';
+    document.getElementById('siteRoomCode').value = siteState.defaultRoomCode || '';
+    document.getElementById('siteEnterBtn').value = siteState.enterBtnText || '';
+    document.getElementById('siteEnterAlert').value = siteState.enterAlertText || '';
+
+    renderStampsList();
+    renderQuotesList();
+  }
+
+  function renderStampsList() {
+    const wrap = document.getElementById('stampsContainer');
+    wrap.innerHTML = '';
+    (siteState.stamps || []).forEach((st, idx) => {
+      const row = document.createElement('div');
+      row.className = 'item-box inline-row';
+      row.innerHTML = `
+        <div class="field" style="flex:0 0 90px; margin-bottom:0;">
+          <label>도장 글자</label>
+          <input type="text" data-stamp-char="${idx}" value="${escapeAttr(st.char || '')}" maxlength="4">
+        </div>
+        <div class="field" style="flex:1 1 180px; margin-bottom:0;">
+          <label>설명 (툴팁)</label>
+          <input type="text" data-stamp-title="${idx}" value="${escapeAttr(st.title || '')}">
+        </div>
+        <button type="button" class="btn btn-danger btn-sm" data-del-stamp="${idx}">삭제</button>
+      `;
+      wrap.appendChild(row);
+    });
+
+    wrap.querySelectorAll('[data-stamp-char]').forEach(el => {
+      el.addEventListener('input', () => {
+        siteState.stamps[Number(el.dataset.stampChar)].char = el.value;
+      });
+    });
+    wrap.querySelectorAll('[data-stamp-title]').forEach(el => {
+      el.addEventListener('input', () => {
+        siteState.stamps[Number(el.dataset.stampTitle)].title = el.value;
+      });
+    });
+    wrap.querySelectorAll('[data-del-stamp]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        siteState.stamps.splice(Number(btn.dataset.delStamp), 1);
+        renderStampsList();
+      });
+    });
+  }
+
+  function renderQuotesList() {
+    const wrap = document.getElementById('quotesContainer');
+    wrap.innerHTML = '';
+    (siteState.quotes || []).forEach((q, idx) => {
+      const box = document.createElement('div');
+      box.className = 'item-box';
+      box.innerHTML = `
+        <div class="item-box-head">
+          <span class="item-tag">명언 ${idx + 1}</span>
+          <button type="button" class="btn btn-danger btn-sm" data-del-quote="${idx}">삭제</button>
+        </div>
+        <div class="grid-2">
+          <div class="field" style="margin-bottom:0;">
+            <label>명언 내용</label>
+            <input type="text" data-quote-q="${idx}" value="${escapeAttr(q.q || '')}">
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label>과학자 / 출처</label>
+            <input type="text" data-quote-a="${idx}" value="${escapeAttr(q.a || '')}">
+          </div>
+        </div>
+      `;
+      wrap.appendChild(box);
+    });
+
+    wrap.querySelectorAll('[data-quote-q]').forEach(el => {
+      el.addEventListener('input', () => {
+        siteState.quotes[Number(el.dataset.quoteQ)].q = el.value;
+      });
+    });
+    wrap.querySelectorAll('[data-quote-a]').forEach(el => {
+      el.addEventListener('input', () => {
+        siteState.quotes[Number(el.dataset.quoteA)].a = el.value;
+      });
+    });
+    wrap.querySelectorAll('[data-del-quote]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        siteState.quotes.splice(Number(btn.dataset.delQuote), 1);
+        renderQuotesList();
+      });
+    });
+  }
+
+  // =========================================================
+  // 탭 3: 학년 · 단원 · 차시 전체 렌더링
+  // =========================================================
+  function renderCurriculumPanel() {
+    const wrap = document.getElementById('curriculumEditorContainer');
+    wrap.innerHTML = '';
+
+    curriculumState.forEach((grade, gIdx) => {
+      const gBox = document.createElement('div');
+      gBox.className = 'item-box';
+      gBox.style.background = '#FFFFFF';
+      gBox.style.borderWidth = '3px';
+      gBox.innerHTML = `
+        <div class="item-box-head">
+          <div class="inline-row" style="flex:1;">
+            <span class="item-tag" style="background: var(--physics);">학년 ${gIdx + 1}</span>
+            <input type="text" data-grade-name="${gIdx}" value="${escapeAttr(grade.gradeName || '')}"
+                   style="max-width:260px; padding:6px 10px; border:2px solid #0B0B0C; border-radius:7px; font-weight:900; font-family:var(--font);">
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-yellow btn-sm" data-add-unit="${gIdx}">+ 단원 추가</button>
+            <button type="button" class="btn btn-danger btn-sm" data-del-grade="${gIdx}">학년 삭제</button>
+          </div>
+        </div>
+        <div data-units-wrap="${gIdx}"></div>
+      `;
+
+      const unitsWrap = gBox.querySelector(`[data-units-wrap="${gIdx}"]`);
+      (grade.units || []).forEach((unit, uIdx) => {
+        const uBox = document.createElement('div');
+        uBox.className = 'item-box';
+        uBox.innerHTML = `
+          <div class="item-box-head">
+            <span class="item-tag" style="background:${unit.color || '#0B0B0C'};">단원 ${uIdx + 1}</span>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-sm" data-add-lesson="${gIdx}:${uIdx}">+ 차시 추가</button>
+              <button type="button" class="btn btn-danger btn-sm" data-del-unit="${gIdx}:${uIdx}">단원 삭제</button>
+            </div>
+          </div>
+          <div class="grid-3">
+            <div class="field">
+              <label>대단원</label>
+              <input type="text" data-u-field="${gIdx}:${uIdx}:major" value="${escapeAttr(unit.major || '')}">
+            </div>
+            <div class="field">
+              <label>중단원</label>
+              <input type="text" data-u-field="${gIdx}:${uIdx}:minor" value="${escapeAttr(unit.minor || '')}">
+            </div>
+            <div class="field">
+              <label>단원 제목</label>
+              <input type="text" data-u-field="${gIdx}:${uIdx}:title" value="${escapeAttr(unit.title || '')}">
+            </div>
+          </div>
+          <div class="inline-row">
+            <div class="field" style="flex:1 1 120px; margin-bottom:0;">
+              <label>과목명</label>
+              <input type="text" data-u-field="${gIdx}:${uIdx}:subject" value="${escapeAttr(unit.subject || '')}">
+            </div>
+            <div class="field" style="flex:0 0 90px; margin-bottom:0;">
+              <label>도장 글자</label>
+              <input type="text" data-u-field="${gIdx}:${uIdx}:stamp" value="${escapeAttr(unit.stamp || '')}" maxlength="4">
+            </div>
+            <div class="field" style="flex:0 0 70px; margin-bottom:0;">
+              <label>단원 색</label>
+              <input type="color" data-u-field="${gIdx}:${uIdx}:color" value="${unit.color || '#5200FF'}">
+            </div>
+          </div>
+          <div data-lessons-wrap="${gIdx}:${uIdx}"></div>
+        `;
+
+        const lessonsWrap = uBox.querySelector(`[data-lessons-wrap="${gIdx}:${uIdx}"]`);
+        (unit.lessons || []).forEach((lesson, lIdx) => {
+          const lessonKey = `${grade.gradeId}_${unit.unitId}_${lesson.n}`;
+          const slidePagesLines = Array.isArray(lesson.slidePages) && lesson.slidePages.length > 0
+            ? lesson.slidePages.map(p => `${p.title || '페이지'} | ${p.url || ''}`).join('\n')
+            : (lesson.slideUrl && !lesson.slideUrl.startsWith('slide-view.html')
+                ? `${lesson.title || '수업 페이지'} | ${lesson.slideUrl}`
+                : '1. 도입 · 탐구 질문 | lesson-sample.html#1\n2. 개념 · 모형 해석 | lesson-sample.html#2\n3. 미니 확인 퀴즈 | lesson-sample.html#3\n4. 핵심 정리 | lesson-sample.html#4');
+
+          const lBox = document.createElement('div');
+          lBox.className = 'lesson-subbox';
+          lBox.innerHTML = `
+            <div class="item-box-head">
+              <span class="item-tag">${lesson.n}차시</span>
+              <button type="button" class="btn btn-danger btn-sm" data-del-lesson="${gIdx}:${uIdx}:${lIdx}">차시 삭제</button>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label>차시 수업 제목</label>
+                <input type="text" data-l-field="${gIdx}:${uIdx}:${lIdx}:title" value="${escapeAttr(lesson.title || '')}">
+              </div>
+              <div class="field">
+                <label>핵심 탐구 질문</label>
+                <input type="text" data-l-field="${gIdx}:${uIdx}:${lIdx}:question" value="${escapeAttr(lesson.question || '')}">
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label>교과서 쪽수</label>
+                <input type="text" data-l-field="${gIdx}:${uIdx}:${lIdx}:pages" value="${escapeAttr(lesson.pages || '')}">
+              </div>
+              <div class="field">
+                <label>슬라이드 수</label>
+                <input type="number" min="1" data-l-field="${gIdx}:${uIdx}:${lIdx}:slides" value="${lesson.slides || 10}">
+              </div>
+            </div>
+            <div class="field">
+              <label>
+                <span>📄 A4 학습지 PDF 경로 (GitHub <code>pdfs/파일명.pdf</code> 또는 외부 PDF 링크)</span>
+                <label class="btn btn-yellow btn-sm" style="cursor:pointer;">
+                  📎 PDF 파일 선택 (미리보기 저장)
+                  <input type="file" accept="application/pdf,.pdf" style="display:none;"
+                         data-l-pdf-upload="${gIdx}:${uIdx}:${lIdx}:${escapeAttr(lessonKey)}">
+                </label>
+              </label>
+              <input type="text" placeholder="예: pdfs/3학년_복사평형.pdf"
+                     data-l-field="${gIdx}:${uIdx}:${lIdx}:pdfUrl" value="${escapeAttr(lesson.pdfUrl || '')}">
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label>🖥️ 수업 참여 HTML/웹사이트 페이지 목록 (한 줄에 <code>페이지이름 | 주소</code>)</label>
+              <textarea style="min-height:84px;" data-l-slidepages="${gIdx}:${uIdx}:${lIdx}"
+                        placeholder="예:&#10;1. 도입 | lesson-sample.html#1&#10;2. 시뮬레이션 | https://example.com">${escapeAttr(slidePagesLines)}</textarea>
+            </div>
+          `;
+          lessonsWrap.appendChild(lBox);
+        });
+
+        unitsWrap.appendChild(uBox);
+      });
+
+      wrap.appendChild(gBox);
+    });
+
+    // 이벤트 연결
+    wrap.querySelectorAll('[data-grade-name]').forEach(el => {
+      el.addEventListener('input', () => {
+        curriculumState[Number(el.dataset.gradeName)].gradeName = el.value;
+      });
+    });
+    wrap.querySelectorAll('[data-del-grade]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (curriculumState.length <= 1) return alert('최소 1개 이상의 학년이 필요합니다.');
+        if (!confirm('이 학년과 하위 단원을 모두 삭제할까요?')) return;
+        curriculumState.splice(Number(btn.dataset.delGrade), 1);
+        renderCurriculumPanel();
+      });
+    });
+    wrap.querySelectorAll('[data-add-unit]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const gIdx = Number(btn.dataset.addUnit);
+        curriculumState[gIdx].units.push({
+          unitId: 'unit-' + Date.now(),
+          subject: '과학',
+          stamp: '科',
+          color: '#5200FF',
+          major: '새 대단원',
+          minor: '1. 새 중단원',
+          title: '새로운 단원 제목',
+          lessons: [
+            { n: 1, title: '1차시 수업 제목', question: '핵심 탐구 질문을 입력하세요', pages: '10~11p', slides: 10 }
+          ]
+        });
+        renderCurriculumPanel();
+      });
+    });
+    wrap.querySelectorAll('[data-del-unit]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const [gIdx, uIdx] = btn.dataset.delUnit.split(':').map(Number);
+        if (!confirm('이 단원을 삭제할까요?')) return;
+        curriculumState[gIdx].units.splice(uIdx, 1);
+        renderCurriculumPanel();
+      });
+    });
+    wrap.querySelectorAll('[data-u-field]').forEach(el => {
+      el.addEventListener('input', () => {
+        const [gIdx, uIdx, field] = el.dataset.uField.split(':');
+        curriculumState[Number(gIdx)].units[Number(uIdx)][field] = el.value;
+      });
+    });
+    wrap.querySelectorAll('[data-add-lesson]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const [gIdx, uIdx] = btn.dataset.addLesson.split(':').map(Number);
+        const lessons = curriculumState[gIdx].units[uIdx].lessons;
+        lessons.push({
+          n: lessons.length + 1,
+          title: `${lessons.length + 1}차시 새 주제`,
+          question: '오늘의 탐구 질문은 무엇인가요?',
+          pages: '00~00p',
+          slides: 10
+        });
+        renderCurriculumPanel();
+      });
+    });
+    wrap.querySelectorAll('[data-del-lesson]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const [gIdx, uIdx, lIdx] = btn.dataset.delLesson.split(':').map(Number);
+        const lessons = curriculumState[gIdx].units[uIdx].lessons;
+        lessons.splice(lIdx, 1);
+        lessons.forEach((l, i) => { l.n = i + 1; });
+        renderCurriculumPanel();
+      });
+    });
+    wrap.querySelectorAll('[data-l-field]').forEach(el => {
+      el.addEventListener('input', () => {
+        const [gIdx, uIdx, lIdx, field] = el.dataset.lField.split(':');
+        const val = field === 'slides' ? (Number(el.value) || 10) : el.value;
+        curriculumState[Number(gIdx)].units[Number(uIdx)].lessons[Number(lIdx)][field] = val;
+      });
+    });
+    wrap.querySelectorAll('[data-l-slidepages]').forEach(el => {
+      el.addEventListener('input', () => {
+        const [gIdx, uIdx, lIdx] = el.dataset.lSlidepages.split(':').map(Number);
+        const parsedPages = el.value
+          .split('\n')
+          .map(line => line.trim())
+          .filter(Boolean)
+          .map((line, idx) => {
+            const parts = line.split('|');
+            const title = parts.length > 1 ? parts[0].trim() : `페이지 ${idx + 1}`;
+            const url = (parts.length > 1 ? parts.slice(1).join('|') : parts[0]).trim();
+            const hashMatch = url.match(/#(\d+)$/);
+            return {
+              title,
+              url,
+              internalSlide: hashMatch ? Math.max(0, parseInt(hashMatch[1], 10) - 1) : null
+            };
+          });
+        curriculumState[gIdx].units[uIdx].lessons[lIdx].slidePages = parsedPages;
+      });
+    });
+    wrap.querySelectorAll('[data-l-pdf-upload]').forEach(el => {
+      el.addEventListener('change', async () => {
+        const file = el.files[0];
+        if (!file) return;
+        const parts = el.dataset.lPdfUpload.split(':');
+        const gIdx = Number(parts[0]);
+        const uIdx = Number(parts[1]);
+        const lIdx = Number(parts[2]);
+        const lessonKey = parts.slice(3).join(':');
+        try {
+          await window.DaeyoungPdfStore.save(lessonKey, file);
+          const suggestedPath = `pdfs/${file.name}`;
+          curriculumState[gIdx].units[uIdx].lessons[lIdx].pdfUrl = suggestedPath;
+          const urlInput = wrap.querySelector(`[data-l-field="${gIdx}:${uIdx}:${lIdx}:pdfUrl"]`);
+          if (urlInput) urlInput.value = suggestedPath;
+          saveAllToStorage();
+          showToast(`📄 '${file.name}' 업로드 완료! (학생 배포 시 pdfs/ 폴더에도 올려주세요)`);
+        } catch (err) {
+          alert('PDF 업로드 중 오류가 발생했습니다: ' + err.message);
+        }
+        el.value = '';
+      });
+    });
+  }
+
+  // 입력값 수집 & localStorage 저장
+  function collectFormValues() {
+    posterState.enabled = document.getElementById('posterEnabled').checked;
+    posterState.opacity = parseFloat(document.getElementById('posterOpacity').value);
+    posterState.strokeWidth = document.getElementById('posterStroke').value + 'px';
+    posterState.tiltDeg = parseInt(document.getElementById('posterTilt').value, 10);
+    posterState.ribbonItems = document.getElementById('ribbonTextarea').value
+      .split('\n')
+      .map(s => s.trim())
+      .filter(Boolean);
+
+    siteState.pageTitle = document.getElementById('sitePageTitle').value.trim();
+    siteState.schoolBadge = document.getElementById('siteSchoolBadge').value.trim();
+    siteState.mainTitle = document.getElementById('siteMainTitle').value.trim();
+    siteState.subtitle = document.getElementById('siteSubtitle').value.trim();
+    siteState.loginLabel = document.getElementById('siteLoginLabel').value.trim();
+    siteState.defaultRoomCode = document.getElementById('siteRoomCode').value.trim();
+    siteState.enterBtnText = document.getElementById('siteEnterBtn').value.trim();
+    siteState.enterAlertText = document.getElementById('siteEnterAlert').value.trim();
+  }
+
+  function saveAllToStorage() {
+    collectFormValues();
+    localStorage.setItem(window.POSTER_CONFIG_STORAGE_KEY, JSON.stringify(posterState));
+    localStorage.setItem(POSTER_MODE_KEY, posterState.enabled ? 'on' : 'off');
+    localStorage.setItem(window.SITE_CONFIG_STORAGE_KEY, JSON.stringify(siteState));
+    localStorage.setItem(CURRICULUM_KEY, JSON.stringify(curriculumState));
+    const syncInput = document.getElementById('firebaseDbUrlInput');
+    if (syncInput) {
+      localStorage.setItem(LIVE_SYNC_CONFIG_KEY, JSON.stringify({
+        firebaseDbUrl: syncInput.value.trim()
+      }));
+    }
+    showToast('✅ 저장 완료! 메인 페이지에 반영되었습니다.');
+  }
+
+  // 파일 다운로드 유틸
+  function downloadTextFile(filename, content, mimeType) {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function escapeAttr(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/"/g, '&quot;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
+  // 정적 이벤트 바인딩
+  function bindGlobalEvents() {
+    // 탭 전환
+    document.querySelectorAll('#editorTabs .tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#editorTabs .tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    // 슬라이더 실시간 미리보기
+    ['posterEnabled', 'posterOpacity', 'posterStroke', 'posterTilt'].forEach(id => {
+      document.getElementById(id).addEventListener('input', updatePosterPreview);
+    });
+
+    // 추가 버튼들
+    document.getElementById('btnAddTrack').addEventListener('click', () => {
+      posterState.tracks.push({
+        direction: posterState.tracks.length % 2 === 0 ? 'left' : 'right',
+        speedSec: 38,
+        accent: '#5200FF',
+        symbol: '★',
+        words: ['새 과학 개념', 'SCIENCE', '탐구 실험']
+      });
+      renderTracksList();
+    });
+
+    document.getElementById('btnAddStamp').addEventListener('click', () => {
+      siteState.stamps.push({ char: '科', title: '과학' });
+      renderStampsList();
+    });
+
+    document.getElementById('btnAddQuote').addEventListener('click', () => {
+      siteState.quotes.push({ q: '새로운 과학 명언을 입력하세요.', a: '과학자 이름' });
+      renderQuotesList();
+    });
+
+    document.getElementById('btnAddGradeEditor').addEventListener('click', () => {
+      curriculumState.push({
+        gradeId: 'grade-' + Date.now(),
+        gradeName: '새 학년 과학B',
+        units: [
+          {
+            unitId: 'unit-' + Date.now(),
+            subject: '과학',
+            stamp: '科',
+            color: '#5200FF',
+            major: 'Ⅰ. 첫 번째 대단원',
+            minor: '1. 중단원',
+            title: '새로운 단원',
+            lessons: [{ n: 1, title: '1차시 수업', question: '핵심 질문', pages: '10~11p', slides: 10 }]
+          }
+        ]
+      });
+      renderCurriculumPanel();
+    });
+
+    // 저장 버튼
+    document.getElementById('btnSaveAll').addEventListener('click', saveAllToStorage);
+
+    // 통합 백업 내보내기
+    document.getElementById('btnExportBundle').addEventListener('click', () => {
+      collectFormValues();
+      const completedClasses = JSON.parse(localStorage.getItem(COMPLETED_CLASSES_KEY) || '{}');
+      const liveSyncConfig = JSON.parse(localStorage.getItem(LIVE_SYNC_CONFIG_KEY) || '{}');
+      const studentQuotes = JSON.parse(localStorage.getItem(STUDENT_QUOTES_KEY) || '[]');
+      const bundle = {
+        version: '2027-scienceB-full-backup-v3',
+        exportedAt: new Date().toISOString(),
+        posterConfig: posterState,
+        siteConfig: siteState,
+        curriculumData: curriculumState,
+        completedClasses,
+        studentQuotes,
+        liveSyncConfig
+      };
+      const d = new Date();
+      const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+      downloadTextFile(`2027과학B_전체설정백업_${stamp}.json`, JSON.stringify(bundle, null, 2), 'application/json;charset=utf-8');
+      showToast('💾 전체 설정 백업 파일을 저장했습니다.');
+    });
+
+    // 통합 백업 불러오기
+    document.getElementById('importBundleInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (parsed.posterConfig) posterState = parsed.posterConfig;
+          if (parsed.siteConfig) siteState = parsed.siteConfig;
+          if (Array.isArray(parsed.curriculumData)) curriculumState = parsed.curriculumData;
+          else if (Array.isArray(parsed)) curriculumState = parsed;
+          if (parsed.completedClasses && typeof parsed.completedClasses === 'object') {
+            localStorage.setItem(COMPLETED_CLASSES_KEY, JSON.stringify(parsed.completedClasses));
+          }
+          if (Array.isArray(parsed.studentQuotes)) {
+            localStorage.setItem(STUDENT_QUOTES_KEY, JSON.stringify(parsed.studentQuotes));
+          }
+          if (parsed.liveSyncConfig && typeof parsed.liveSyncConfig === 'object') {
+            localStorage.setItem(LIVE_SYNC_CONFIG_KEY, JSON.stringify(parsed.liveSyncConfig));
+            const syncInput = document.getElementById('firebaseDbUrlInput');
+            if (syncInput) syncInput.value = parsed.liveSyncConfig.firebaseDbUrl || '';
+          }
+          renderAllPanels();
+          saveAllToStorage();
+          showToast('📥 백업 파일을 불러와 반영했습니다!');
+        } catch (err) {
+          alert('❌ 올바른 JSON 백업 파일이 아닙니다: ' + err.message);
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    // GitHub 영구 반영용 개별 파일 다운로드
+    document.getElementById('btnDownloadPosterJs').addEventListener('click', async () => {
+      collectFormValues();
+      const configJson = JSON.stringify(posterState, null, 2);
+      const output = `/**\n * 대영중학교 과학B — 네오 브루탈리즘 타이포그래피 웹 포스터 배경 설정 & 렌더러\n * (teacher-editor.html에서 내보낸 설정)\n */\n\nconst DEFAULT_POSTER_CONFIG = ${configJson};\n\nwindow.DEFAULT_POSTER_CONFIG = DEFAULT_POSTER_CONFIG;\nwindow.POSTER_CONFIG_STORAGE_KEY = 'daeyoung_poster_config';\n\n` +
+        `(${initPosterRuntimeSource()})();\n`;
+      downloadTextFile('poster-bg.js', output, 'application/javascript;charset=utf-8');
+      showToast('⬇️ poster-bg.js 파일을 다운로드했습니다.');
+    });
+
+    document.getElementById('btnDownloadSiteJs').addEventListener('click', () => {
+      collectFormValues();
+      const output = `/**\n * 대영중학교 과학B — 사이트 전역 텍스트 기본 설정\n * (teacher-editor.html에서 내보낸 설정)\n */\n\nconst DEFAULT_SITE_CONFIG = ${JSON.stringify(siteState, null, 2)};\n\nwindow.DEFAULT_SITE_CONFIG = DEFAULT_SITE_CONFIG;\nwindow.SITE_CONFIG_STORAGE_KEY = 'daeyoung_site_config';\n\nwindow.loadSiteConfig = function loadSiteConfig() {\n  const saved = localStorage.getItem(window.SITE_CONFIG_STORAGE_KEY);\n  const fallback = JSON.parse(JSON.stringify(DEFAULT_SITE_CONFIG));\n  if (!saved) return fallback;\n  try {\n    const parsed = JSON.parse(saved);\n    return {\n      ...fallback,\n      ...parsed,\n      stamps: Array.isArray(parsed.stamps) && parsed.stamps.length > 0 ? parsed.stamps : fallback.stamps,\n      quotes: Array.isArray(parsed.quotes) && parsed.quotes.length > 0 ? parsed.quotes : fallback.quotes\n    };\n  } catch (e) {\n    return fallback;\n  }\n};\n`;
+      downloadTextFile('site-config.js', output, 'application/javascript;charset=utf-8');
+      showToast('⬇️ site-config.js 파일을 다운로드했습니다.');
+    });
+
+    document.getElementById('btnDownloadCurriculumJson').addEventListener('click', () => {
+      collectFormValues();
+      downloadTextFile('curriculum.json', JSON.stringify(curriculumState, null, 2), 'application/json;charset=utf-8');
+      showToast('⬇️ curriculum.json 파일을 다운로드했습니다.');
+    });
+
+    // 초기화 버튼들
+    document.getElementById('btnResetPoster').addEventListener('click', () => {
+      if (!confirm('포스터 배경 설정과 문구를 기본값으로 초기화할까요?')) return;
+      localStorage.removeItem(window.POSTER_CONFIG_STORAGE_KEY);
+      localStorage.removeItem(POSTER_MODE_KEY);
+      posterState = JSON.parse(JSON.stringify(window.DEFAULT_POSTER_CONFIG));
+      renderPosterPanel();
+      showToast('🔄 포스터 배경을 기본값으로 초기화했습니다.');
+    });
+
+    document.getElementById('btnResetSite').addEventListener('click', () => {
+      if (!confirm('헤더, 배너, 도장, 명언 텍스트를 기본값으로 초기화할까요?')) return;
+      localStorage.removeItem(window.SITE_CONFIG_STORAGE_KEY);
+      siteState = JSON.parse(JSON.stringify(window.DEFAULT_SITE_CONFIG));
+      renderSitePanel();
+      showToast('🔄 헤더·명언 텍스트를 기본값으로 초기화했습니다.');
+    });
+
+    document.getElementById('btnResetAll').addEventListener('click', () => {
+      if (!confirm('포스터 배경, 헤더/명언, 교육과정 데이터를 모두 기본값으로 초기화할까요?')) return;
+      localStorage.removeItem(window.POSTER_CONFIG_STORAGE_KEY);
+      localStorage.removeItem(POSTER_MODE_KEY);
+      localStorage.removeItem(window.SITE_CONFIG_STORAGE_KEY);
+      localStorage.removeItem(CURRICULUM_KEY);
+      loadAllState();
+      showToast('🔄 모든 설정을 기본값으로 초기화했습니다.');
+    });
+  }
+
+  // poster-bg.js 내보내기용 런타임 함수 문자열
+  function initPosterRuntimeSource() {
+    return `function initPosterBackground() {
+  const MODE_STORAGE_KEY = 'daeyoung_poster_mode';
+  const CONFIG_STORAGE_KEY = window.POSTER_CONFIG_STORAGE_KEY;
+  function loadPosterConfig() {
+    const saved = localStorage.getItem(CONFIG_STORAGE_KEY);
+    if (!saved) return JSON.parse(JSON.stringify(DEFAULT_POSTER_CONFIG));
+    try {
+      const parsed = JSON.parse(saved);
+      return {
+        ...JSON.parse(JSON.stringify(DEFAULT_POSTER_CONFIG)),
+        ...parsed,
+        ribbonItems: Array.isArray(parsed.ribbonItems) && parsed.ribbonItems.length > 0 ? parsed.ribbonItems : DEFAULT_POSTER_CONFIG.ribbonItems,
+        tracks: Array.isArray(parsed.tracks) && parsed.tracks.length > 0 ? parsed.tracks : DEFAULT_POSTER_CONFIG.tracks
+      };
+    } catch (e) { return JSON.parse(JSON.stringify(DEFAULT_POSTER_CONFIG)); }
+  }
+  function applyConfigVars(cfg) {
+    const s = document.documentElement.style;
+    s.setProperty('--poster-opacity', String(cfg.opacity ?? 0.16));
+    s.setProperty('--poster-stroke', cfg.strokeWidth || '3.5px');
+    s.setProperty('--poster-tilt', (cfg.tiltDeg ?? -4) + 'deg');
+    s.setProperty('--poster-speed', (cfg.baseSpeedSec || 40) + 's');
+  }
+  function buildTopRibbon(cfg) {
+    const ex = document.getElementById('posterTopRibbon'); if (ex) ex.remove();
+    const items = (cfg.ribbonItems || []).filter(t => String(t).trim() !== ''); if (!items.length) return;
+    const ribbon = document.createElement('div'); ribbon.className = 'poster-top-ribbon'; ribbon.id = 'posterTopRibbon'; ribbon.setAttribute('aria-hidden', 'true');
+    const track = document.createElement('div'); track.className = 'poster-ribbon-track';
+    const mk = () => { const g = document.createElement('div'); g.className = 'poster-ribbon-item'; items.forEach(t => { const l = document.createElement('span'); l.textContent = t; const st = document.createElement('span'); st.className = 'poster-ribbon-star'; st.textContent = '★'; g.appendChild(l); g.appendChild(st); }); return g; };
+    for (let i = 0; i < 4; i++) track.appendChild(mk());
+    ribbon.appendChild(track); document.body.prepend(ribbon);
+  }
+  function buildBackgroundTracks(cfg) {
+    const ex = document.getElementById('posterTypoBg'); if (ex) ex.remove();
+    const bg = document.createElement('div'); bg.className = 'poster-typo-bg'; bg.id = 'posterTypoBg'; bg.setAttribute('aria-hidden', 'true');
+    const grid = document.createElement('div'); grid.className = 'poster-grid-overlay'; bg.appendChild(grid);
+    const stage = document.createElement('div'); stage.className = 'poster-tracks-stage';
+    (cfg.tracks || []).forEach((tc, rIdx) => {
+      const words = (tc.words || []).filter(w => String(w).trim() !== ''); if (!words.length) return;
+      const row = document.createElement('div'); row.className = 'poster-track-row';
+      row.style.setProperty('--track-accent', tc.accent || '#5200FF'); row.style.setProperty('--row-speed', (tc.speedSec || cfg.baseSpeedSec || 40) + 's');
+      const tr = document.createElement('div'); tr.className = 'poster-track ' + (tc.direction === 'right' ? 'dir-right' : 'dir-left');
+      const mk = () => { const g = document.createElement('div'); g.className = 'poster-track-group'; words.forEach((w, wIdx) => { const sp = document.createElement('span'); sp.className = 'poster-word'; if ((wIdx + rIdx) % 3 === 1) sp.classList.add('is-accent'); else if ((wIdx + rIdx) % 5 === 3) sp.classList.add('is-solid'); sp.textContent = w; g.appendChild(sp); const sep = document.createElement('span'); sep.className = 'poster-sep'; sep.textContent = tc.symbol || '✦'; g.appendChild(sep); }); return g; };
+      tr.appendChild(mk()); tr.appendChild(mk()); row.appendChild(tr); stage.appendChild(row);
+    });
+    bg.appendChild(stage); document.body.prepend(bg);
+  }
+  function applyPosterMode(isOn, persist) {
+    document.body.classList.toggle('poster-mode', isOn);
+    const btn = document.getElementById('btnPosterToggle');
+    if (btn) { btn.setAttribute('aria-pressed', isOn ? 'true' : 'false'); btn.textContent = isOn ? '🎨 포스터 배경 ON' : '🎨 포스터 배경 OFF'; }
+    if (persist) localStorage.setItem(MODE_STORAGE_KEY, isOn ? 'on' : 'off');
+  }
+  function render() {
+    const cfg = loadPosterConfig(); applyConfigVars(cfg); buildBackgroundTracks(cfg); buildTopRibbon(cfg);
+    const saved = localStorage.getItem(MODE_STORAGE_KEY); applyPosterMode(saved ? saved === 'on' : (cfg.enabled !== false), false);
+  }
+  function bind() {
+    const btn = document.getElementById('btnPosterToggle'); if (!btn || btn.dataset.posterBound) return; btn.dataset.posterBound = 'true';
+    btn.addEventListener('click', () => applyPosterMode(!document.body.classList.contains('poster-mode'), true));
+  }
+  window.refreshPosterBackground = render;
+  window.addEventListener('storage', (e) => { if (e.key === CONFIG_STORAGE_KEY || e.key === MODE_STORAGE_KEY) render(); });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { if (document.body && document.body.dataset.posterConfigOnly === 'true') return; render(); bind(); }); else { if (!document.body || document.body.dataset.posterConfigOnly !== 'true') { render(); bind(); } }
+}`;
+  }
+
+  // 시작
+  initAuth();
+  bindGlobalEvents();
+  loadAllState();
+</script>
+</body>
+</html>

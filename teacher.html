@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>교사 전용 관리 허브 · 2027학년도 과학B</title>
+<link rel="stylesheet" href="hub.css">
+<link rel="stylesheet" href="poster-bg.css">
+<style>
+  .teacher-lock-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(11, 11, 12, 0.78);
+    backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 99999;
+  }
+  .teacher-lock-card {
+    width: 100%;
+    max-width: 420px;
+    background: #FFFFFF;
+    border: 3.5px solid #0B0B0C;
+    border-radius: 16px;
+    box-shadow: 8px 8px 0px #0B0B0C;
+    padding: 28px;
+  }
+  .teacher-lock-card h2 {
+    font-size: 22px;
+    font-weight: 900;
+    margin-bottom: 8px;
+  }
+  .teacher-lock-card p {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #4A4D55;
+    margin-bottom: 18px;
+  }
+  .lock-input {
+    width: 100%;
+    padding: 11px 14px;
+    border: 2.5px solid #0B0B0C;
+    border-radius: 9px;
+    font-size: 15px;
+    font-weight: 900;
+    font-family: var(--font-family);
+    background: #F8FAFC;
+    margin-bottom: 14px;
+    outline: none;
+  }
+  .lock-input:focus {
+    background: #FFFFFF;
+    border-color: var(--color-physics);
+  }
+  .teacher-status-bar {
+    background: #0B0B0C;
+    color: #FFFFFF;
+    padding: 10px 18px;
+    border-bottom: 3px solid #0B0B0C;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .teacher-status-inner {
+    max-width: 1080px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .teacher-status-badge {
+    background: #00C896;
+    color: #0B0B0C;
+    font-size: 12px;
+    font-weight: 900;
+    padding: 4px 10px;
+    border-radius: 6px;
+  }
+</style>
+</head>
+<body class="is-teacher-mode">
+
+<!-- 교사 비밀번호 잠금 화면 -->
+<div class="teacher-lock-overlay" id="teacherLockOverlay">
+  <div class="teacher-lock-card">
+    <h2>🔒 교사 전용 관리 허브</h2>
+    <p>이 페이지는 교사 전용 주소(<code>teacher.html</code>)입니다. 비밀번호를 입력해 주세요.</p>
+    <input type="password" id="teacherPinInput" class="lock-input" placeholder="교사 비밀번호 입력" autocomplete="off">
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button type="button" class="btn-action btn-teacher" id="btnTeacherUnlock" style="flex:1;">잠금 해제</button>
+      <a href="index.html" class="btn-action btn-worksheet">학생 페이지로</a>
+    </div>
+  </div>
+</div>
+
+<!-- 교사 상단 전용 바 -->
+<div class="teacher-status-bar">
+  <div class="teacher-status-inner">
+    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+      <span class="teacher-status-badge">TEACHER HUB</span>
+      <span style="font-size:13.5px; font-weight:900;">교사 전용 관리 화면 — 텍스트 클릭 즉석 수정 · 1~8반 체크 · 수업 제어</span>
+    </div>
+    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+      <a href="index.html" target="_blank" class="btn-tool" style="text-decoration:none; padding:6px 11px; font-size:12px;">👁️ 학생 화면 보기</a>
+      <button type="button" class="btn-tool btn-reset" id="btnTeacherLockNow" style="padding:6px 11px; font-size:12px;">🔒 잠그기</button>
+    </div>
+  </div>
+</div>
+
+<!-- [배경] 4색 가우시안 오로라 캔버스 -->
+<div class="bg-glow-container">
+  <div class="glow-blob blob-1"></div>
+  <div class="glow-blob blob-2"></div>
+  <div class="glow-blob blob-3"></div>
+  <div class="glow-blob blob-4"></div>
+</div>
+
+<div class="container">
+  <!-- 1. 메인 헤더 영역 (교사 클릭 인라인 편집 가능) -->
+  <header class="hub-header">
+    <div class="header-top">
+      <span class="school-badge editable-field" id="schoolBadge" contenteditable="true" spellcheck="false">DAEYOUNG MIDDLE SCHOOL &middot; SCIENCE LAB</span>
+      <div class="header-right-tools">
+        <button type="button" class="btn-poster-toggle" id="btnPosterToggle" aria-pressed="true" title="네오 브루탈리즘 타이포그래피 포스터 배경 켜기/끄기">🎨 포스터 배경 ON</button>
+        <div class="stamp-cluster" id="stampCluster">
+          <div class="mini-stamp" title="물리">物</div>
+          <div class="mini-stamp" title="화학">化</div>
+          <div class="mini-stamp" title="생명">生</div>
+          <div class="mini-stamp" title="지구">地</div>
+        </div>
+      </div>
+    </div>
+
+    <h1 class="hub-title editable-field" id="mainTitle" contenteditable="true" spellcheck="false">2027학년도 과학B</h1>
+    <p class="hub-subtitle editable-field" id="hubSubtitle" contenteditable="true" spellcheck="false">손으로 직접 움직이며 탐구하는 모듈형 인터랙티브 실험실 &middot; 대영중학교</p>
+  </header>
+
+  <!-- 2. 교사용 수업코드 안내 배너 -->
+  <section class="action-banner">
+    <div class="login-quick">
+      <span style="font-weight: 900; font-size: 15px;">📡 실시간 수업 코드:</span>
+      <input type="text" id="quickRoomCode" class="quick-input" placeholder="자동 생성" maxlength="8" value="">
+      <button type="button" class="btn-tool" id="btnGenCode" style="padding: 8px 12px;">🎲 새 코드 뽑기</button>
+      <span style="font-size: 13px; font-weight: 800; color: #475569;">비워두면 <strong>수업 진행</strong> 클릭 시 매번 새 4자리 코드가 자동 생성됩니다.</span>
+    </div>
+    <div class="banner-right-tools">
+      <a href="quotes-board.html?manage=1" target="_blank" rel="opener" class="btn-quote-board">💬 명언 게시판 (관리)</a>
+    </div>
+  </section>
+
+  <!-- 3. 교사 전용 데이터 & 전체 편집기 툴바 -->
+  <div class="teacher-data-toolbar" id="teacherDataToolbar">
+    <div class="toolbar-info">
+      <span class="toolbar-badge">교사 전용 관리 도구</span>
+      <span style="font-size: 13.5px; font-weight: 800; color: #334155;">포스터 문구·수업 HTML·PDF·명언·교육과정을 통합 관리합니다.</span>
+    </div>
+    <div class="toolbar-actions">
+      <a href="teacher-editor.html" target="_blank" rel="opener" class="btn-tool" style="background: #FEF08A; text-decoration: none;">✏️ 전체 텍스트 · 배경 편집기</a>
+      <button class="btn-tool btn-save" onclick="exportCurriculumJSON()">💾 교육과정 JSON 저장</button>
+      <label class="btn-tool btn-load">
+        📥 백업 불러오기
+        <input type="file" id="fileUploadInput" accept=".json" style="display: none;" onchange="importCurriculumJSON(event)">
+      </label>
+      <button class="btn-tool btn-reset" onclick="resetToDefaultCurriculum()">🔄 기본값 복원</button>
+    </div>
+  </div>
+
+  <!-- 4. 학년 탭 네비게이션 -->
+  <nav class="subject-tabs" id="gradeTabs"></nav>
+
+  <!-- 5. 단원별 아코디언 및 차시 목록 -->
+  <main id="curriculumList"></main>
+</div>
+
+<script src="site-config.js"></script>
+<script>
+  const TEACHER_PIN = '0905';
+  const TOTAL_CLASSES = 8;
+
+  let siteConfig = window.loadSiteConfig ? window.loadSiteConfig() : {};
+  let curriculumData = [];
+  let currentGradeId = 'grade-3';
+
+  // 교사 잠금 인증
+  function initTeacherAuth() {
+    const overlay = document.getElementById('teacherLockOverlay');
+    const pinInput = document.getElementById('teacherPinInput');
+    const unlockBtn = document.getElementById('btnTeacherUnlock');
+    const lockNowBtn = document.getElementById('btnTeacherLockNow');
+
+    if (sessionStorage.getItem('daeyoung_teacher_authed') === 'true') {
+      overlay.style.display = 'none';
+    } else {
+      setTimeout(() => pinInput.focus(), 60);
+    }
+
+    const tryUnlock = () => {
+      if (pinInput.value === TEACHER_PIN) {
+        sessionStorage.setItem('daeyoung_teacher_authed', 'true');
+        overlay.style.display = 'none';
+        pinInput.value = '';
+      } else {
+        alert('❌ 비밀번호가 올바르지 않습니다.');
+        pinInput.value = '';
+        pinInput.focus();
+      }
+    };
+
+    unlockBtn.addEventListener('click', tryUnlock);
+    pinInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') tryUnlock();
+    });
+    lockNowBtn.addEventListener('click', () => {
+      sessionStorage.removeItem('daeyoung_teacher_authed');
+      overlay.style.display = 'flex';
+      pinInput.value = '';
+      pinInput.focus();
+    });
+  }
+
+  // 사이트 전역 헤더 반영 & 인라인 편집 저장
+  function applySiteConfig() {
+    siteConfig = window.loadSiteConfig ? window.loadSiteConfig() : siteConfig;
+    const badgeEl = document.getElementById('schoolBadge');
+    const titleEl = document.getElementById('mainTitle');
+    const subEl = document.getElementById('hubSubtitle');
+    const stampEl = document.getElementById('stampCluster');
+    const roomEl = document.getElementById('quickRoomCode');
+
+    if (badgeEl) badgeEl.textContent = siteConfig.schoolBadge || '';
+    if (titleEl) titleEl.textContent = siteConfig.mainTitle || '';
+    if (subEl) subEl.textContent = siteConfig.subtitle || '';
+
+    if (stampEl && Array.isArray(siteConfig.stamps)) {
+      stampEl.innerHTML = '';
+      siteConfig.stamps.forEach(s => {
+        const div = document.createElement('div');
+        div.className = 'mini-stamp';
+        div.title = s.title || '';
+        div.textContent = s.char || '';
+        stampEl.appendChild(div);
+      });
+    }
+
+    [
+      { el: badgeEl, key: 'schoolBadge' },
+      { el: titleEl, key: 'mainTitle' },
+      { el: subEl, key: 'subtitle' }
+    ].forEach(({ el, key }) => {
+      if (!el || el.dataset.siteEditBound) return;
+      el.dataset.siteEditBound = 'true';
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); el.blur(); }
+      });
+      el.addEventListener('blur', () => {
+        const nextText = el.innerText.trim();
+        if (!nextText) return;
+        siteConfig[key] = nextText;
+        localStorage.setItem(window.SITE_CONFIG_STORAGE_KEY, JSON.stringify(siteConfig));
+      });
+    });
+  }
+
+  function saveCurriculumData() {
+    localStorage.setItem('daeyoung_curriculum_data', JSON.stringify(curriculumData));
+  }
+
+  async function loadCurriculum() {
+    const saved = localStorage.getItem('daeyoung_curriculum_data');
+    if (saved) {
+      try {
+        curriculumData = JSON.parse(saved);
+        renderGradeTabs();
+        renderCurriculum();
+        return;
+      } catch {}
+    }
+
+    try {
+      const res = await fetch('curriculum.json');
+      if (!res.ok) throw new Error();
+      curriculumData = await res.json();
+    } catch {
+      curriculumData = [
+        {
+          gradeId: 'grade-3', gradeName: '3학년 과학B',
+          units: [
+            {
+              unitId: 'unit-3-chem-1', subject: '화학', stamp: '化', color: '#E8004F',
+              major: 'Ⅰ. 화학 반응의 규칙과 에너지 변화', minor: '2. 화학 반응의 규칙',
+              title: '일정한 질량비로 결합하는 원소',
+              lessons: [
+                { n: 1, title: '일정 성분비 법칙_모형 해석', question: 'A와 2B는 왜 항상 일정한 질량비로 결합할까?', pages: '32~33p', slides: 10, pdfUrl: '' },
+                { n: 2, title: '한계 반응물과 양적 관계', question: '구리와 산소가 반응할 때 한쪽이 남으면 어떻게 될까?', pages: '34~35p', slides: 12, pdfUrl: '' }
+              ]
+            }
+          ]
+        }
+      ];
+    }
+    renderGradeTabs();
+    renderCurriculum();
+  }
+
+  function renderGradeTabs() {
+    const tabsContainer = document.getElementById('gradeTabs');
+    tabsContainer.innerHTML = '';
+
+    if (!curriculumData.some(g => g.gradeId === currentGradeId) && curriculumData.length > 0) {
+      currentGradeId = curriculumData[0].gradeId;
+    }
+
+    curriculumData.forEach((grade) => {
+      const btn = document.createElement('button');
+      btn.className = 'tab-btn';
+      btn.setAttribute('aria-selected', grade.gradeId === currentGradeId ? 'true' : 'false');
+      btn.textContent = grade.gradeName;
+      btn.onclick = () => {
+        currentGradeId = grade.gradeId;
+        renderGradeTabs();
+        renderCurriculum();
+      };
+      tabsContainer.appendChild(btn);
+    });
+
+    const addGradeBtn = document.createElement('button');
+    addGradeBtn.className = 'btn-add-grade';
+    addGradeBtn.innerHTML = '+ 학년 추가';
+    addGradeBtn.onclick = promptNewGrade;
+    tabsContainer.appendChild(addGradeBtn);
+  }
+
+  function promptNewGrade() {
+    const gradeName = prompt('추가할 학년 또는 과목명을 입력하세요 (예: 1학년 과학A):');
+    if (!gradeName) return;
+
+    const newGradeId = 'grade-' + Date.now();
+    curriculumData.push({
+      gradeId: newGradeId,
+      gradeName,
+      units: [
+        {
+          unitId: 'unit-' + Date.now(),
+          subject: '과학', stamp: '科', color: '#5200FF',
+          major: 'Ⅰ. 첫 번째 대단원', minor: '1. 소단원', title: '새로운 탐구 단원',
+          lessons: [{ n: 1, title: '1차시 수업 시작', question: '오늘의 핵심 질문을 적어주세요', pages: '10~15p', slides: 10, pdfUrl: '' }]
+        }
+      ]
+    });
+
+    currentGradeId = newGradeId;
+    saveCurriculumData();
+    renderGradeTabs();
+    renderCurriculum();
+  }
+
+  function renderCurriculum() {
+    const mainList = document.getElementById('curriculumList');
+    mainList.innerHTML = '';
+    const currentGrade = curriculumData.find(g => g.gradeId === currentGradeId);
+    if (!currentGrade || !currentGrade.units) return;
+
+    const completedClassesMap = JSON.parse(localStorage.getItem('daeyoung_completed_classes') || '{}');
+
+    currentGrade.units.forEach((unit) => {
+      const totalLessons = unit.lessons.length;
+      const doneCount = unit.lessons.filter(l => {
+        const key = `${currentGrade.gradeId}_${unit.unitId}_${l.n}`;
+        const arr = Array.isArray(completedClassesMap[key]) ? completedClassesMap[key] : [];
+        return arr.length >= TOTAL_CLASSES;
+      }).length;
+      const isUnitAllDone = (totalLessons > 0 && doneCount === totalLessons);
+
+      const details = document.createElement('details');
+      details.className = 'unit-card';
+      details.open = true;
+      details.id = unit.unitId;
+
+      details.innerHTML = `
+        <summary class="unit-summary">
+          <div class="unit-title-group">
+            <div class="unit-stamp ${isUnitAllDone ? 'all-done' : ''}"
+                 style="--stamp-active-color: ${unit.color}; border-color: ${unit.color}; color: ${isUnitAllDone ? '#FFFFFF' : unit.color};">
+              ${unit.stamp}
+            </div>
+            <div>
+              <div class="unit-badge editable-field" contenteditable="true" spellcheck="false" data-target="unit-badge" data-uid="${unit.unitId}">
+                ${unit.major} &rsaquo; ${unit.minor}
+              </div>
+              <div class="unit-heading editable-field" contenteditable="true" spellcheck="false" data-target="unit-title" data-uid="${unit.unitId}">
+                ${unit.title}
+              </div>
+            </div>
+          </div>
+          <span class="arrow-icon">&rsaquo;</span>
+        </summary>
+      `;
+
+      const lessonList = document.createElement('div');
+      lessonList.className = 'lesson-list';
+
+      unit.lessons.forEach(l => {
+        const lessonKey = `${currentGrade.gradeId}_${unit.unitId}_${l.n}`;
+        const doneClasses = Array.isArray(completedClassesMap[lessonKey]) ? completedClassesMap[lessonKey] : [];
+        const isAllClassesDone = doneClasses.length >= TOTAL_CLASSES;
+
+        let classChipsHtml = '';
+        for (let c = 1; c <= TOTAL_CLASSES; c++) {
+          const isClassDone = doneClasses.includes(c);
+          classChipsHtml += `
+            <button type="button" class="class-chip ${isClassDone ? 'done' : ''}"
+                    title="${c}반 수업 완료 ${isClassDone ? '해제' : '체크'}"
+                    onclick="handleClassCheckClick('${lessonKey}', ${c})">
+              ${c}반${isClassDone ? '✓' : ''}
+            </button>
+          `;
+        }
+
+        const pdfHref = `pdf-viewer.html?teacher=1&grade=${encodeURIComponent(currentGrade.gradeId)}&unit=${encodeURIComponent(unit.unitId)}&lesson=${encodeURIComponent(l.n)}`;
+
+        const row = document.createElement('article');
+        row.className = 'lesson-row';
+        row.innerHTML = `
+          <div class="lesson-main">
+            <div class="lesson-info">
+              <span class="lesson-num">${l.n}차시</span>
+              <span class="lesson-title editable-field" contenteditable="true" spellcheck="false"
+                    data-target="lesson-title" data-uid="${unit.unitId}" data-ln="${l.n}">${l.title}</span>
+              <span class="lesson-question editable-field" contenteditable="true" spellcheck="false"
+                    data-target="lesson-question" data-uid="${unit.unitId}" data-ln="${l.n}">&ldquo;${l.question}&rdquo;</span>
+              <span class="lesson-meta editable-field" contenteditable="true" spellcheck="false"
+                    data-target="lesson-meta" data-uid="${unit.unitId}" data-ln="${l.n}">${l.pages} &middot; ${l.slides}슬라이드</span>
+            </div>
+            <div class="class-progress-bar">
+              <span class="class-progress-label">수업 완료:</span>
+              ${classChipsHtml}
+              <span class="class-progress-count ${isAllClassesDone ? 'all-done' : ''}">${doneClasses.length}/${TOTAL_CLASSES}반</span>
+              <button type="button" class="class-chip-all" onclick="handleClassToggleAll('${lessonKey}')">
+                ${isAllClassesDone ? '전체 해제' : '전체 완료'}
+              </button>
+            </div>
+          </div>
+          <div class="btn-group">
+            <button type="button" class="btn-action btn-teacher"
+                    onclick="openTeacherLiveClass('${currentGrade.gradeId}', '${unit.unitId}', ${l.n})">
+              수업 진행 (교사 제어)
+            </button>
+            <a href="${pdfHref}" class="btn-action btn-worksheet" target="_blank" rel="opener">
+              ${l.pdfUrl ? 'A4 학습지 (PDF 관리)' : 'A4 학습지 (PDF 올리기)'}
+            </a>
+          </div>
+        `;
+        lessonList.appendChild(row);
+      });
+
+      const addLessonRow = document.createElement('div');
+      addLessonRow.style.padding = '12px 26px';
+      addLessonRow.style.background = '#F8FAFC';
+      addLessonRow.style.borderTop = '1.5px dashed #CBD5E1';
+      addLessonRow.style.display = 'flex';
+      addLessonRow.style.flexWrap = 'wrap';
+      addLessonRow.style.gap = '10px';
+      addLessonRow.innerHTML = `
+        <button class="btn-action" style="padding: 6px 14px; font-size: 13px; background: #FFFFFF; border-style: dashed;"
+                onclick="handleAddLesson('${unit.unitId}')">
+          + ${unit.lessons.length + 1}차시 추가
+        </button>
+      `;
+      lessonList.appendChild(addLessonRow);
+
+      details.appendChild(lessonList);
+      mainList.appendChild(details);
+    });
+
+    attachInlineEditEvents();
+  }
+
+  function attachInlineEditEvents() {
+    document.querySelectorAll('#curriculumList .editable-field').forEach(el => {
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); el.blur(); }
+      });
+      el.addEventListener('blur', () => {
+        const targetType = el.getAttribute('data-target');
+        const unitId = el.getAttribute('data-uid');
+        const lessonNum = parseInt(el.getAttribute('data-ln'), 10);
+        let text = el.innerText.trim();
+
+        const currentGrade = curriculumData.find(g => g.gradeId === currentGradeId);
+        if (!currentGrade) return;
+        const unit = currentGrade.units.find(u => u.unitId === unitId);
+        if (!unit) return;
+
+        if (targetType === 'unit-title') {
+          unit.title = text || '단원 제목';
+        } else if (targetType === 'unit-badge') {
+          const parts = text.split('›');
+          unit.major = parts[0] ? parts[0].trim() : unit.major;
+          unit.minor = parts[1] ? parts[1].trim() : unit.minor;
+        } else if (targetType === 'lesson-title') {
+          const lesson = unit.lessons.find(l => l.n === lessonNum);
+          if (lesson) lesson.title = text || '차시 수업 제목';
+        } else if (targetType === 'lesson-question') {
+          text = text.replace(/^[“"']+|[”"']+$/g, '');
+          const lesson = unit.lessons.find(l => l.n === lessonNum);
+          if (lesson) lesson.question = text || '핵심 질문을 입력하세요';
+        } else if (targetType === 'lesson-meta') {
+          const parts = text.split('·');
+          const lesson = unit.lessons.find(l => l.n === lessonNum);
+          if (lesson) {
+            lesson.pages = parts[0] ? parts[0].trim() : lesson.pages;
+            const slidePart = parts[1] ? parseInt(parts[1].replace(/[^0-9]/g, ''), 10) : lesson.slides;
+            lesson.slides = isNaN(slidePart) ? 10 : slidePart;
+          }
+        }
+        saveCurriculumData();
+      });
+    });
+  }
+
+  function generateRandomRoomCode() {
+    return String(Math.floor(1000 + Math.random() * 9000));
+  }
+
+  window.openTeacherLiveClass = function(gradeId, unitId, lessonNum) {
+    const roomEl = document.getElementById('quickRoomCode');
+    let roomCode = (roomEl && roomEl.value.trim()) ? roomEl.value.trim() : '';
+    if (!roomCode) {
+      roomCode = generateRandomRoomCode();
+      if (roomEl) roomEl.value = roomCode;
+    }
+    const url = `class-live.html?role=teacher&grade=${encodeURIComponent(gradeId)}&unit=${encodeURIComponent(unitId)}&lesson=${encodeURIComponent(lessonNum)}&room=${encodeURIComponent(roomCode)}`;
+    window.open(url, '_blank');
+  };
+
+  window.handleAddLesson = function(unitId) {
+    const currentGrade = curriculumData.find(g => g.gradeId === currentGradeId);
+    if (!currentGrade) return;
+    const unit = currentGrade.units.find(u => u.unitId === unitId);
+    if (!unit) return;
+    const nextN = unit.lessons.length + 1;
+    unit.lessons.push({
+      n: nextN,
+      title: `${nextN}차시 신규 탐구 주제`,
+      question: '오늘 수업의 핵심 탐구 질문은 무엇일까요?',
+      pages: '00~00p',
+      slides: 10,
+      pdfUrl: ''
+    });
+    saveCurriculumData();
+    renderCurriculum();
+  };
+
+  window.handleClassCheckClick = function(lessonKey, classNum) {
+    const map = JSON.parse(localStorage.getItem('daeyoung_completed_classes') || '{}');
+    let list = Array.isArray(map[lessonKey]) ? map[lessonKey] : [];
+    if (list.includes(classNum)) {
+      list = list.filter(c => c !== classNum);
+    } else {
+      list.push(classNum);
+      list.sort((a, b) => a - b);
+    }
+    map[lessonKey] = list;
+    localStorage.setItem('daeyoung_completed_classes', JSON.stringify(map));
+    renderCurriculum();
+  };
+
+  window.handleClassToggleAll = function(lessonKey) {
+    const map = JSON.parse(localStorage.getItem('daeyoung_completed_classes') || '{}');
+    const list = Array.isArray(map[lessonKey]) ? map[lessonKey] : [];
+    map[lessonKey] = list.length >= TOTAL_CLASSES ? [] : [1, 2, 3, 4, 5, 6, 7, 8];
+    localStorage.setItem('daeyoung_completed_classes', JSON.stringify(map));
+    renderCurriculum();
+  };
+
+  window.exportCurriculumJSON = function() {
+    const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(curriculumData, null, 2));
+    const a = document.createElement('a');
+    const now = new Date();
+    const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
+    a.setAttribute('href', dataStr);
+    a.setAttribute('download', `2027과학B_교육과정백업_${stamp}.json`);
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  };
+
+  window.importCurriculumJSON = function(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        const imported = JSON.parse(e.target.result);
+        const list = Array.isArray(imported) ? imported : (Array.isArray(imported.curriculumData) ? imported.curriculumData : null);
+        if (list) {
+          curriculumData = list;
+          saveCurriculumData();
+          renderGradeTabs();
+          renderCurriculum();
+          alert('✅ 백업 파일이 복원되었습니다!');
+        } else {
+          alert('❌ 올바른 교육과정 JSON 파일이 아닙니다.');
+        }
+      } catch (err) {
+        alert('❌ 파일 로드 오류: ' + err.message);
+      }
+    };
+    reader.readAsText(file);
+    event.target.value = '';
+  };
+
+  window.resetToDefaultCurriculum = async function() {
+    if (!confirm('⚠️ 교육과정 데이터를 공식 기본값으로 초기화하시겠습니까?')) return;
+    localStorage.removeItem('daeyoung_curriculum_data');
+    try {
+      const res = await fetch('curriculum.default.json');
+      if (res.ok) curriculumData = await res.json();
+      else throw new Error();
+    } catch {
+      location.reload();
+      return;
+    }
+    saveCurriculumData();
+    renderGradeTabs();
+    renderCurriculum();
+    alert('🔄 기본값으로 복원되었습니다!');
+  };
+
+  window.addEventListener('storage', (e) => {
+    if (e.key === window.SITE_CONFIG_STORAGE_KEY) applySiteConfig();
+    else if (e.key === 'daeyoung_curriculum_data' || e.key === 'daeyoung_completed_classes') loadCurriculum();
+  });
+
+  document.getElementById('quickRoomCode').addEventListener('input', (e) => {
+    e.target.dataset.userTyped = 'true';
+  });
+  document.getElementById('btnGenCode').addEventListener('click', () => {
+    const roomEl = document.getElementById('quickRoomCode');
+    if (roomEl) {
+      roomEl.value = generateRandomRoomCode();
+      roomEl.dataset.userTyped = 'true';
+    }
+  });
+
+  initTeacherAuth();
+  applySiteConfig();
+  loadCurriculum();
+</script>
+<script src="poster-bg.js"></script>
+</body>
+</html>

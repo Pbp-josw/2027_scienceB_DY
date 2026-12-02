@@ -1,0 +1,327 @@
+/**
+ * 대영중학교 과학B — 네오 브루탈리즘 타이포그래피 웹 포스터 배경 스타일
+ *
+ * [원래대로 되돌리는 방법]
+ * 1) 화면 우측 상단의 [포스터 배경 ON/OFF] 버튼을 클릭하거나,
+ * 2) poster-bg.js 상단의 POSTER_CONFIG.enabled 값을 false 로 바꾸거나,
+ * 3) index.html 에서 poster-bg.css / poster-bg.js 두 줄을 주석 처리하면 즉시 원래 디자인으로 복원됩니다.
+ */
+
+:root {
+  --poster-opacity: 0.15;
+  --poster-stroke: 3.5px;
+  --poster-tilt: -4deg;
+  --poster-speed: 38s;
+}
+
+/* =========================================================
+   1. 포스터 배경 ON/OFF 전환 버튼 (헤더 우측 배치)
+   ========================================================= */
+.header-right-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn-poster-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 900;
+  font-family: var(--font-family);
+  background: #FFFFFF;
+  color: #0B0B0C;
+  border: 2.5px solid #0B0B0C;
+  border-radius: 999px;
+  box-shadow: 2.5px 2.5px 0px #0B0B0C;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.15s ease;
+  white-space: nowrap;
+}
+.btn-poster-toggle:hover {
+  transform: translateY(-1px);
+  box-shadow: 3.5px 3.5px 0px #0B0B0C;
+}
+.btn-poster-toggle:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0px #0B0B0C;
+}
+body.poster-mode .btn-poster-toggle {
+  background: #0B0B0C;
+  color: #FFFFFF;
+  box-shadow: 2.5px 2.5px 0px var(--color-earth);
+}
+
+/* =========================================================
+   2. 상단 네오-브루탈리즘 포스터 티커 리본
+   ========================================================= */
+.poster-top-ribbon {
+  display: none;
+  width: 100%;
+  overflow: hidden;
+  background: #0B0B0C;
+  color: #FFFFFF;
+  border-bottom: 3.5px solid #0B0B0C;
+  padding: 9px 0;
+  position: relative;
+  z-index: 5;
+  user-select: none;
+}
+
+body.poster-mode .poster-top-ribbon {
+  display: block;
+}
+
+.poster-ribbon-track {
+  display: flex;
+  width: max-content;
+  align-items: center;
+  will-change: transform;
+  animation: posterMarqueeLeft 26s linear infinite;
+}
+
+.poster-ribbon-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 28px;
+  padding-right: 28px;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.poster-ribbon-star {
+  color: var(--color-earth);
+  font-size: 14px;
+}
+
+/* =========================================================
+   3. 배경 대형 윤곽선 키네틱 타이포그래피 캔버스
+   ========================================================= */
+.poster-typo-bg {
+  display: none;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+body.poster-mode .poster-typo-bg {
+  display: block;
+}
+
+/* 포스터 도트 그리드 질감 */
+.poster-grid-overlay {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(11, 11, 12, 0.13) 1.4px, transparent 1.4px);
+  background-size: 24px 24px;
+  opacity: 0.7;
+}
+
+/* 대각선으로 기울어진 타이포그래피 트랙 묶음 */
+.poster-tracks-stage {
+  position: absolute;
+  top: -12vh;
+  bottom: -12vh;
+  left: -22vw;
+  width: 144vw;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 10px;
+  transform: rotate(var(--poster-tilt));
+  opacity: var(--poster-opacity);
+}
+
+.poster-track-row {
+  width: 100%;
+  overflow: visible;
+}
+
+.poster-track {
+  display: flex;
+  width: max-content;
+  align-items: center;
+  will-change: transform;
+}
+
+.poster-track.dir-left {
+  animation: posterMarqueeLeft var(--row-speed, var(--poster-speed)) linear infinite;
+}
+
+.poster-track.dir-right {
+  animation: posterMarqueeRight var(--row-speed, var(--poster-speed)) linear infinite;
+}
+
+.poster-track-group {
+  display: flex;
+  align-items: center;
+  gap: 34px;
+  padding-right: 34px;
+  flex-shrink: 0;
+}
+
+/* 핵심 대형 고딕 윤곽선 타이포그래피 */
+.poster-word {
+  font-family: var(--font-family);
+  font-weight: 900;
+  font-size: clamp(46px, 8.2vw, 118px);
+  line-height: 1.05;
+  letter-spacing: -2.5px;
+  white-space: nowrap;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: var(--poster-stroke) #0B0B0C;
+  paint-order: stroke fill;
+  text-shadow: 6px 6px 0px rgba(11, 11, 12, 0.22);
+}
+
+/* 단원 액센트 컬러 강조 윤곽선 단어 */
+.poster-word.is-accent {
+  -webkit-text-stroke: var(--poster-stroke) var(--track-accent, #5200FF);
+  text-shadow: 6px 6px 0px rgba(11, 11, 12, 0.28);
+}
+
+/* 솔리드 포스터 포인트 단어 (리듬감 부여) */
+.poster-word.is-solid {
+  color: #0B0B0C;
+  -webkit-text-fill-color: #0B0B0C;
+  -webkit-text-stroke: 2px #0B0B0C;
+  text-shadow: 6px 6px 0px var(--track-accent, #5200FF);
+  opacity: 0.72;
+}
+
+/* 포스터 기호 구분자 */
+.poster-sep {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(22px, 3vw, 40px);
+  font-weight: 900;
+  color: #0B0B0C;
+  background: var(--track-accent, #FFB800);
+  border: 3px solid #0B0B0C;
+  border-radius: 10px;
+  padding: 4px 12px;
+  box-shadow: 4px 4px 0px #0B0B0C;
+  transform: rotate(-6deg);
+}
+
+@keyframes posterMarqueeLeft {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes posterMarqueeRight {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* =========================================================
+   4. 포스터 모드 활성화 시 전경 UI 역동성 & 가독성 조화
+   ========================================================= */
+body.poster-mode .container {
+  z-index: 2;
+}
+
+body.poster-mode .bg-glow-container {
+  opacity: 0.18;
+}
+
+body.poster-mode .hub-header {
+  padding-top: 38px;
+}
+
+body.poster-mode .school-badge {
+  border: 2.5px solid #0B0B0C;
+  box-shadow: 3.5px 3.5px 0px var(--color-physics);
+}
+
+body.poster-mode .mini-stamp:nth-child(odd) {
+  transform: rotate(-6deg);
+}
+body.poster-mode .mini-stamp:nth-child(even) {
+  transform: rotate(5deg);
+}
+body.poster-mode .mini-stamp {
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+body.poster-mode .mini-stamp:hover {
+  transform: rotate(0deg) scale(1.12);
+  box-shadow: 3px 3px 0px var(--color-chem);
+}
+
+body.poster-mode .hub-subtitle {
+  display: inline-block;
+  background: rgba(255, 255, 255, 0.88);
+  padding: 6px 14px;
+  border: 2.5px solid #0B0B0C;
+  border-radius: 10px;
+  box-shadow: 3px 3px 0px #0B0B0C;
+  color: #0B0B0C;
+}
+
+body.poster-mode .action-banner,
+body.poster-mode .teacher-data-toolbar,
+body.poster-mode .unit-card {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(2px);
+}
+
+body.poster-mode .unit-card {
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+body.poster-mode .unit-card:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 8px 8px 0px #0B0B0C;
+}
+
+body.poster-mode .tab-btn:hover {
+  transform: translate(-1.5px, -1.5px);
+  box-shadow: 4.5px 4.5px 0px #0B0B0C;
+}
+
+/* =========================================================
+   5. 접근성(동작 줄이기) & 좁은 화면 최적화
+   ========================================================= */
+@media (prefers-reduced-motion: reduce) {
+  .poster-track,
+  .poster-ribbon-track {
+    animation: none !important;
+  }
+}
+
+@media (max-width: 600px) {
+  :root {
+    --poster-stroke: 2.5px;
+  }
+  .poster-tracks-stage {
+    gap: 14px;
+  }
+  .poster-track-group {
+    gap: 22px;
+    padding-right: 22px;
+  }
+  .poster-sep {
+    padding: 2px 8px;
+    border-width: 2px;
+  }
+}

@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A4 학습지 PDF 뷰어 · 2027 과학B</title>
+<link rel="stylesheet" href="https://hangeul.pstatic.net/hangeul_static/css/nanum-square-neo.css">
+<style>
+  :root {
+    --ink: #0B0B0C;
+    --bg: #E5E7EB;
+    --physics: #5200FF;
+    --bio: #00C896;
+    --earth: #FFB800;
+    --font: 'NanumSquareNeo', 'NanumSquare', -apple-system, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--ink);
+    overflow: hidden;
+  }
+
+  .pdf-layout {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    width: 100%;
+  }
+
+  .pdf-topbar {
+    background: #0B0B0C;
+    color: #FFFFFF;
+    border-bottom: 3px solid #0B0B0C;
+    padding: 10px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .pdf-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+  .pdf-badge {
+    background: var(--earth);
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 900;
+    padding: 4px 10px;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+  .pdf-title {
+    font-size: 15px;
+    font-weight: 900;
+    color: #FFFFFF;
+    overflow-wrap: anywhere;
+  }
+  .pdf-source-note {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #CBD5E1;
+  }
+  .pdf-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 7px 13px;
+    font-size: 12.5px;
+    font-weight: 900;
+    font-family: var(--font);
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    background: #FFFFFF;
+    color: var(--ink);
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: 2.5px 2.5px 0px rgba(0, 0, 0, 0.35);
+    white-space: nowrap;
+    user-select: none;
+  }
+  .btn:hover { transform: translateY(-1px); }
+  .btn-bio { background: var(--bio); color: var(--ink); }
+  .btn-yellow { background: #FEF08A; color: var(--ink); }
+  .btn-purple { background: var(--physics); color: #FFFFFF; }
+
+  .viewer-stage {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: auto;
+  }
+  .pdf-frame {
+    width: 100%;
+    height: 100%;
+    border: none;
+    display: none;
+    background: #525659;
+  }
+
+  .empty-card {
+    max-width: 560px;
+    width: calc(100% - 32px);
+    background: #FFFFFF;
+    border: 3.5px solid var(--ink);
+    border-radius: 16px;
+    box-shadow: 7px 7px 0px var(--ink);
+    padding: 28px;
+    text-align: center;
+  }
+  .empty-card h2 {
+    font-size: 20px;
+    font-weight: 900;
+    margin-bottom: 10px;
+  }
+  .empty-card p {
+    font-size: 14px;
+    font-weight: 700;
+    color: #475569;
+    line-height: 1.6;
+    margin-bottom: 18px;
+    word-break: keep-all;
+  }
+  .guide-box {
+    text-align: left;
+    background: #F8FAFC;
+    border: 2px dashed #64748B;
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #334155;
+    margin-bottom: 18px;
+    line-height: 1.6;
+  }
+  .empty-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+  }
+</style>
+</head>
+<body>
+
+<div class="pdf-layout">
+  <header class="pdf-topbar">
+    <div class="pdf-title-wrap">
+      <span class="pdf-badge">A4 PDF 학습지</span>
+      <div>
+        <div class="pdf-title" id="pdfTitle">학습지 로딩 중...</div>
+        <div class="pdf-source-note" id="pdfSourceNote"></div>
+      </div>
+    </div>
+
+    <div class="pdf-actions">
+      <label class="btn btn-yellow" id="btnQuickUploadLabel" style="display:none; cursor:pointer;" title="교사용: 이 차시에 PDF 파일을 바로 올려 미리보기">
+        📎 PDF 바로 올리기
+        <input type="file" id="quickPdfInput" accept="application/pdf,.pdf" style="display:none;">
+      </label>
+      <a id="btnDownloadPdf" href="#" download class="btn btn-bio" style="display:none;">⬇️ PDF 다운로드</a>
+      <a id="btnOpenNewTab" href="#" target="_blank" rel="noopener" class="btn" style="display:none;">🖨️ 새 탭 / 인쇄</a>
+      <a href="index.html" class="btn">🏠 허브로 돌아가기</a>
+    </div>
+  </header>
+
+  <main class="viewer-stage">
+    <iframe id="pdfFrame" class="pdf-frame" title="PDF 학습지 뷰어"></iframe>
+
+    <div class="empty-card" id="emptyCard" style="display:none;">
+      <h2>📄 아직 등록된 PDF 학습지가 없습니다</h2>
+      <p>선생님이 이 차시의 A4 PDF 학습지를 등록하면 이 화면에서 바로 보고 인쇄·다운로드할 수 있습니다.</p>
+      <div class="guide-box" id="teacherGuideBox" style="display:none;">
+        <strong>👩‍🏫 선생님 PDF 등록 방법:</strong><br>
+        1) GitHub 저장소의 <code>pdfs/</code> 폴더에 PDF 파일을 올립니다. (예: <code>pdfs/복사평형.pdf</code>)<br>
+        2) <strong>교사 편집기 → [학년·단원·차시]</strong>에서 해당 차시의 PDF 경로에 <code>pdfs/복사평형.pdf</code>를 입력하면 모든 학생에게 열립니다.<br>
+        3) 아래 버튼으로 지금 이 PC에서 PDF를 바로 올려 미리보기할 수도 있습니다.
+      </div>
+      <div class="empty-actions">
+        <label class="btn btn-purple" id="emptyPdfUploadLabel" style="display:none; cursor:pointer;">
+          📎 지금 PDF 파일 선택해 미리보기
+          <input type="file" id="emptyPdfInput" accept="application/pdf,.pdf" style="display:none;">
+        </label>
+        <a href="worksheet-sample.html" class="btn">📝 웹 A4 학습지 보기</a>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="pdf-storage.js"></script>
+<script>
+  const TEACHER_PIN = '0905';
+  const CURRICULUM_KEY = 'daeyoung_curriculum_data';
+  const params = new URLSearchParams(location.search);
+  const gradeId = params.get('grade') || '';
+  const unitId = params.get('unit') || '';
+  const lessonNum = parseInt(params.get('lesson') || '1', 10);
+  const explicitPdf = params.get('pdf') || '';
+  const requestedTeacher = params.get('teacher') === '1';
+  const lessonKey = `${gradeId}_${unitId}_${lessonNum}`;
+
+  let isTeacherViewer = false;
+  if (requestedTeacher) {
+    if (sessionStorage.getItem('daeyoung_teacher_authed') === 'true') {
+      isTeacherViewer = true;
+    } else {
+      const pin = prompt('🔒 교사 PDF 관리 비밀번호를 입력하세요:');
+      if (pin === TEACHER_PIN) {
+        sessionStorage.setItem('daeyoung_teacher_authed', 'true');
+        isTeacherViewer = true;
+      }
+    }
+  }
+
+  let currentBlobUrl = null;
+
+  function showPdfInViewer(url, downloadName, sourceNote) {
+    const frame = document.getElementById('pdfFrame');
+    const empty = document.getElementById('emptyCard');
+    const dlBtn = document.getElementById('btnDownloadPdf');
+    const openBtn = document.getElementById('btnOpenNewTab');
+    const noteEl = document.getElementById('pdfSourceNote');
+
+    empty.style.display = 'none';
+    frame.style.display = 'block';
+    frame.src = url;
+
+    dlBtn.style.display = 'inline-flex';
+    dlBtn.href = url;
+    dlBtn.download = downloadName || 'worksheet.pdf';
+
+    openBtn.style.display = 'inline-flex';
+    openBtn.href = url;
+
+    noteEl.textContent = sourceNote || '';
+  }
+
+  function showEmptyState(note) {
+    document.getElementById('pdfFrame').style.display = 'none';
+    document.getElementById('emptyCard').style.display = 'block';
+    document.getElementById('btnDownloadPdf').style.display = 'none';
+    document.getElementById('btnOpenNewTab').style.display = 'none';
+    document.getElementById('pdfSourceNote').textContent = note || '';
+  }
+
+  async function handlePdfUpload(file) {
+    if (!file) return;
+    try {
+      await window.DaeyoungPdfStore.save(lessonKey, file);
+      if (currentBlobUrl) URL.revokeObjectURL(currentBlobUrl);
+      currentBlobUrl = URL.createObjectURL(file);
+      showPdfInViewer(
+        currentBlobUrl,
+        file.name,
+        `로컬 업로드 미리보기: ${file.name} (학생 전체 배포 시 pdfs/${file.name} 로 GitHub에 업로드)`
+      );
+    } catch (err) {
+      alert('PDF 저장 중 오류가 발생했습니다: ' + err.message);
+    }
+  }
+
+  async function initPdfViewer() {
+    if (isTeacherViewer) {
+      document.getElementById('btnQuickUploadLabel').style.display = 'inline-flex';
+      document.getElementById('teacherGuideBox').style.display = 'block';
+      document.getElementById('emptyPdfUploadLabel').style.display = 'inline-flex';
+    }
+
+    document.getElementById('quickPdfInput').addEventListener('change', (e) => {
+      handlePdfUpload(e.target.files[0]);
+      e.target.value = '';
+    });
+    document.getElementById('emptyPdfInput').addEventListener('change', (e) => {
+      handlePdfUpload(e.target.files[0]);
+      e.target.value = '';
+    });
+
+    // 차시 정보 조회
+    let curriculum = null;
+    try {
+      const saved = localStorage.getItem(CURRICULUM_KEY);
+      if (saved) curriculum = JSON.parse(saved);
+    } catch {}
+    if (!Array.isArray(curriculum)) {
+      try {
+        const res = await fetch('curriculum.json');
+        if (res.ok) curriculum = await res.json();
+      } catch {}
+    }
+
+    let lessonTitle = 'A4 과학 학습지';
+    let pdfUrl = explicitPdf;
+
+    if (Array.isArray(curriculum)) {
+      const grade = curriculum.find(g => g.gradeId === gradeId);
+      const unit = grade && grade.units ? grade.units.find(u => u.unitId === unitId) : null;
+      const lesson = unit && unit.lessons ? unit.lessons.find(l => l.n === lessonNum) : null;
+      if (lesson) {
+        lessonTitle = `${lesson.n}차시 · ${lesson.title}`;
+        if (!pdfUrl && lesson.pdfUrl) pdfUrl = lesson.pdfUrl.trim();
+      }
+    }
+
+    document.getElementById('pdfTitle').textContent = lessonTitle;
+    document.title = `${lessonTitle} (PDF) · 2027 과학B`;
+
+    // 1) 브라우저에 교사가 직접 올려둔 로컬 PDF 확인
+    try {
+      const localRecord = await window.DaeyoungPdfStore.load(lessonKey);
+      if (localRecord && localRecord.blob) {
+        currentBlobUrl = URL.createObjectURL(localRecord.blob);
+        showPdfInViewer(
+          currentBlobUrl,
+          localRecord.name,
+          `로컬 등록 PDF: ${localRecord.name}`
+        );
+        return;
+      }
+    } catch {}
+
+    // 2) 차시에 등록된 PDF URL / pdfs/*.pdf 경로 표시
+    if (pdfUrl) {
+      const fileName = pdfUrl.split('/').pop().split('?')[0] || 'worksheet.pdf';
+      showPdfInViewer(pdfUrl, fileName, `연결된 PDF: ${pdfUrl}`);
+      return;
+    }
+
+    // 3) 아직 연결된 PDF 없음
+    showEmptyState('등록된 PDF 없음');
+  }
+
+  initPdfViewer();
+</script>
+</body>
+</html>

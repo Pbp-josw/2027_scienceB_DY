@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>수업 슬라이드 샘플 · 2027 과학B</title>
+<link rel="stylesheet" href="https://hangeul.pstatic.net/hangeul_static/css/nanum-square-neo.css">
+<style>
+  :root {
+    --ink: #0B0B0C;
+    --bg: #F4F4F6;
+    --physics: #5200FF;
+    --chem: #E8004F;
+    --bio: #00C896;
+    --earth: #FFB800;
+    --font: 'NanumSquareNeo', 'NanumSquare', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--ink);
+    overflow: auto;
+  }
+  .slide-shell {
+    min-height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .slide-card {
+    display: none;
+    width: 100%;
+    max-width: 860px;
+    background: #FFFFFF;
+    border: 3.5px solid var(--ink);
+    border-radius: 18px;
+    box-shadow: 8px 8px 0px var(--ink);
+    padding: 36px;
+  }
+  .slide-card.active {
+    display: block;
+  }
+  .slide-badge {
+    display: inline-block;
+    background: var(--ink);
+    color: #FFFFFF;
+    font-size: 13px;
+    font-weight: 900;
+    padding: 5px 12px;
+    border-radius: 8px;
+    margin-bottom: 14px;
+  }
+  .slide-title {
+    font-size: clamp(24px, 4vw, 38px);
+    font-weight: 900;
+    line-height: 1.25;
+    margin-bottom: 16px;
+    word-break: keep-all;
+  }
+  .slide-body {
+    font-size: 17px;
+    font-weight: 700;
+    color: #334155;
+    line-height: 1.7;
+  }
+  .highlight-box {
+    margin-top: 20px;
+    padding: 18px 20px;
+    background: #FEF9C3;
+    border: 2.5px solid var(--ink);
+    border-radius: 12px;
+    box-shadow: 4px 4px 0px var(--ink);
+    font-size: 16px;
+    font-weight: 900;
+    color: var(--ink);
+  }
+  .quiz-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 20px;
+  }
+  .quiz-btn {
+    padding: 12px 18px;
+    font-size: 15px;
+    font-weight: 900;
+    font-family: var(--font);
+    background: #FFFFFF;
+    border: 2.5px solid var(--ink);
+    border-radius: 10px;
+    box-shadow: 3px 3px 0px var(--ink);
+    cursor: pointer;
+  }
+  .quiz-btn:hover { background: #EEF2FF; }
+  .quiz-result {
+    margin-top: 14px;
+    font-size: 15px;
+    font-weight: 900;
+    color: var(--physics);
+    min-height: 24px;
+  }
+</style>
+</head>
+<body>
+<div class="slide-shell">
+  <section class="slide-card active" data-slide="1">
+    <span class="slide-badge" style="background: var(--chem);">STEP 01 · 도입 질문</span>
+    <h1 class="slide-title">오늘 수업의 핵심 탐구 질문</h1>
+    <p class="slide-body">
+      선생님이 교사 화면에서 <strong>[다음 페이지 ▶]</strong> 버튼을 누르면, 이 화면이 자동으로 다음 단계로 넘어갑니다.<br>
+      원하시는 수업용 HTML 파일이나 외부 웹 사이트 주소를 차시에 연결해 바로 수업에 활용하실 수 있습니다.
+    </p>
+    <div class="highlight-box">
+      💡 교사 집중 모드가 켜져 있으면 학생들은 선생님이 보고 있는 페이지에 맞춰 함께 이동합니다!
+    </div>
+  </section>
+
+  <section class="slide-card" data-slide="2">
+    <span class="slide-badge" style="background: var(--physics);">STEP 02 · 개념 탐구</span>
+    <h1 class="slide-title">핵심 원리 시각화 &amp; 모형 해석</h1>
+    <p class="slide-body">
+      이 영역에는 선생님이 제작하신 인터랙티브 시뮬레이션, 입자 모형 애니메이션, 실험 데이터 표 등을 자유롭게 넣을 수 있습니다.
+    </p>
+    <div class="highlight-box" style="background: #DBEAFE;">
+      🔬 예시: 일정 성분비 법칙 — 반응하는 원자의 개수비가 일정하므로 질량비도 항상 일정합니다.
+    </div>
+  </section>
+
+  <section class="slide-card" data-slide="3">
+    <span class="slide-badge" style="background: var(--bio); color: #0B0B0C;">STEP 03 · 미니 확인 퀴즈</span>
+    <h1 class="slide-title">방금 배운 내용을 확인해 볼까요?</h1>
+    <p class="slide-body">구리(Cu)와 산소(O)가 결합해 산화 구리(II)를 만들 때, 질량비는 항상 일정할까요?</p>
+    <div class="quiz-row">
+      <button type="button" class="quiz-btn" onclick="answerQuiz(true)">① 네, 항상 4 : 1로 일정하다</button>
+      <button type="button" class="quiz-btn" onclick="answerQuiz(false)">② 아니요, 가열 시간에 따라 달라진다</button>
+    </div>
+    <div class="quiz-result" id="quizResult"></div>
+  </section>
+
+  <section class="slide-card" data-slide="4">
+    <span class="slide-badge" style="background: var(--earth); color: #0B0B0C;">STEP 04 · 정리 &amp; 학습지</span>
+    <h1 class="slide-title">오늘 수업 핵심 정리 완료!</h1>
+    <p class="slide-body">
+      수업이 끝나면 메인 허브에서 <strong>A4 학습지(PDF)</strong>를 열어 복습하거나, 선생님이 1~8반 완료 체크를 기록할 수 있습니다.
+    </p>
+  </section>
+</div>
+
+<script>
+  const cards = Array.from(document.querySelectorAll('.slide-card'));
+  let current = 0;
+
+  function showSlide(idx) {
+    const safe = Math.max(0, Math.min(cards.length - 1, idx));
+    current = safe;
+    cards.forEach((c, i) => c.classList.toggle('active', i === current));
+    // 부모 프레임(class-live.html)에 전체 슬라이드 수 알림
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({
+        type: 'SLIDE_STATUS',
+        currentIndex: current,
+        totalSlides: cards.length
+      }, '*');
+    }
+  }
+
+  function answerQuiz(isCorrect) {
+    const el = document.getElementById('quizResult');
+    el.textContent = isCorrect
+      ? '✅ 정답입니다! 화합물을 이루는 성분 원소 사이에는 항상 일정한 질량비가 성립합니다.'
+      : '❌ 다시 생각해 보세요! 반응하지 않고 남는 물질이 있을 뿐, 결합하는 질량비는 일정합니다.';
+  }
+
+  // 부모 프레임(class-live.html)의 교사 페이지 넘김 명령 수신
+  window.addEventListener('message', (e) => {
+    const msg = e.data;
+    if (!msg || typeof msg !== 'object') return;
+    if (msg.type === 'TEACHER_SYNC_SLIDE') {
+      showSlide(Number(msg.slideIndex) || 0);
+    }
+  });
+
+  // URL 해시(#2 등) 초기 지원
+  const initialHash = parseInt(location.hash.replace('#', ''), 10);
+  showSlide(isNaN(initialHash) ? 0 : initialHash - 1);
+</script>
+</body>
+</html>

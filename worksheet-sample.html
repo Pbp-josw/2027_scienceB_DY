@@ -15,20 +15,25 @@
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    overflow-x: auto;
+    overflow-y: auto;
+  }
   body {
     background-color: #E5E7EB;
     font-family: var(--font-main);
     color: var(--text-main);
     padding: 20px;
-    display: flex;
-    justify-content: center;
+    display: block;
     -webkit-print-color-adjust: exact;
   }
 
   /* 표준 A4 규격 학습지 용지 */
   .worksheet-page {
     width: 210mm;
+    max-width: 100%;
     min-height: 297mm;
+    margin: 0 auto;
     background: var(--bg-page);
     padding: 12mm 14mm;
     border: 1px solid #D1D5DB;
@@ -65,12 +70,15 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
+    min-width: 0;
   }
   .meta-top {
     font-size: 13px;
     font-weight: 700;
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
+    gap: 4px 12px;
   }
   .sheet-title {
     font-size: 26px;
@@ -206,16 +214,77 @@
     font-weight: 800;
   }
 
+  /* 화면 반화면 / 좁은 창 반응형 스크롤 최적화 */
+  @media screen and (max-width: 840px) {
+    body {
+      padding: 12px;
+    }
+    .worksheet-page {
+      width: 100%;
+      min-height: auto;
+      padding: 16px;
+    }
+    .sheet-header {
+      grid-template-columns: 64px 1fr;
+      gap: 10px;
+    }
+    .stamp-slot {
+      width: 60px;
+      height: 60px;
+      font-size: 12px;
+    }
+    .sheet-title {
+      font-size: 21px;
+    }
+    .curriculum-info {
+      grid-column: 1 / -1;
+      border-left: none;
+      border-top: 1.5px dashed var(--border-color);
+      padding-left: 0;
+      padding-top: 6px;
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: 6px 16px;
+    }
+    .target-bar {
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .sheet-column {
+      min-width: 0;
+    }
+    .module-box {
+      overflow-x: auto;
+    }
+  }
+
+  @media screen and (max-width: 640px) {
+    .sheet-grid {
+      grid-template-columns: 1fr;
+    }
+    .fig-grid-2 {
+      grid-template-columns: 1fr;
+    }
+  }
+
   /* 인쇄 전용 규칙 */
   @media print {
     body {
       background: none;
       padding: 0;
+      display: block;
     }
     .worksheet-page {
+      width: 210mm;
+      max-width: none;
+      min-height: 297mm;
+      margin: 0;
       box-shadow: none;
       border: none;
       padding: 10mm 12mm;
+    }
+    .sheet-grid {
+      grid-template-columns: 1fr 1fr;
     }
     .blank {
       color: transparent !important; /* 학생용 출력 시 빈칸으로 숨김 */

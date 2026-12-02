@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>과학 명언 입력 &amp; 아카이브 · 2027 과학B</title>
+<link rel="stylesheet" href="https://hangeul.pstatic.net/hangeul_static/css/nanum-square-neo.css">
+<style>
+  :root {
+    --bg: #F4F4F6;
+    --card: #FFFFFF;
+    --ink: #0B0B0C;
+    --muted: #4A4D55;
+    --physics: #5200FF;
+    --chem: #E8004F;
+    --bio: #00C896;
+    --earth: #FFB800;
+    --border: 3px solid #0B0B0C;
+    --shadow: 5px 5px 0px #0B0B0C;
+    --shadow-sm: 3px 3px 0px #0B0B0C;
+    --font: 'NanumSquareNeo', 'NanumSquare', -apple-system, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { overflow-x: auto; overflow-y: auto; }
+  body {
+    background-color: var(--bg);
+    background-image: radial-gradient(rgba(11, 11, 12, 0.1) 1.3px, transparent 1.3px);
+    background-size: 22px 22px;
+    color: var(--ink);
+    font-family: var(--font);
+    line-height: 1.5;
+    padding-bottom: 80px;
+  }
+
+  /* 상단 바 */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: #0B0B0C;
+    color: #FFFFFF;
+    border-bottom: 3.5px solid #0B0B0C;
+    padding: 12px 18px;
+  }
+  .topbar-inner {
+    max-width: 980px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .topbar-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .badge-top {
+    background: var(--earth);
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 900;
+    padding: 4px 10px;
+    border-radius: 6px;
+  }
+  .topbar-title h1 {
+    font-size: 18px;
+    font-weight: 900;
+  }
+  .topbar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* 버튼 */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 9px 16px;
+    font-size: 13.5px;
+    font-weight: 900;
+    font-family: var(--font);
+    border: 2.5px solid var(--ink);
+    border-radius: 9px;
+    background: #FFFFFF;
+    color: var(--ink);
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.08s, box-shadow 0.08s;
+    white-space: nowrap;
+    user-select: none;
+  }
+  .btn:hover { transform: translateY(-1px); box-shadow: 4px 4px 0px var(--ink); }
+  .btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0px var(--ink); }
+  .btn-purple { background: var(--physics); color: #FFFFFF; }
+  .btn-bio { background: var(--bio); color: var(--ink); }
+  .btn-yellow { background: #FEF08A; color: var(--ink); }
+  .btn-danger { background: #FFF1F2; color: #E11D48; border-color: #E11D48; }
+  .btn-sm { padding: 6px 12px; font-size: 12px; }
+
+  .container {
+    max-width: 980px;
+    margin: 26px auto 0;
+    padding: 0 18px;
+  }
+
+  /* 카드 */
+  .card {
+    background: var(--card);
+    border: var(--border);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    padding: 24px;
+    margin-bottom: 24px;
+  }
+  .card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 14px;
+    margin-bottom: 18px;
+    border-bottom: 2.5px solid var(--ink);
+  }
+  .card-head h2 {
+    font-size: 20px;
+    font-weight: 900;
+  }
+  .card-sub {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 16px;
+    word-break: keep-all;
+  }
+
+  /* 입력 폼 */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+  .field label {
+    font-size: 13px;
+    font-weight: 900;
+  }
+  .field input,
+  .field textarea {
+    width: 100%;
+    background: #F8FAFC;
+    border: 2.5px solid var(--ink);
+    border-radius: 10px;
+    padding: 11px 14px;
+    font-size: 14.5px;
+    font-weight: 800;
+    font-family: var(--font);
+    color: var(--ink);
+    outline: none;
+  }
+  .field input:focus,
+  .field textarea:focus {
+    background: #FFFFFF;
+    border-color: var(--physics);
+    box-shadow: 0 0 0 3px rgba(82, 0, 255, 0.14);
+  }
+  .field textarea {
+    min-height: 88px;
+    resize: vertical;
+  }
+
+  /* 필터 & 검색 바 */
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .filter-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .filter-pill {
+    padding: 7px 14px;
+    font-size: 13px;
+    font-weight: 900;
+    font-family: var(--font);
+    background: #FFFFFF;
+    color: var(--ink);
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    cursor: pointer;
+    box-shadow: 2px 2px 0px var(--ink);
+  }
+  .filter-pill.active {
+    background: var(--ink);
+    color: #FFFFFF;
+  }
+  .search-input {
+    width: 240px;
+    max-width: 100%;
+    padding: 8px 12px;
+    border: 2.5px solid var(--ink);
+    border-radius: 9px;
+    font-size: 13.5px;
+    font-weight: 800;
+    font-family: var(--font);
+    background: #F8FAFC;
+    outline: none;
+  }
+  .search-input:focus {
+    background: #FFFFFF;
+    border-color: var(--physics);
+  }
+
+  /* 명언 리스트 그리드 */
+  .quotes-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .quote-item {
+    background: #FAFAFB;
+    border: 2.5px solid var(--ink);
+    border-radius: 13px;
+    box-shadow: 3.5px 3.5px 0px var(--ink);
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .quote-item.is-student {
+    background: #FFFDF2;
+  }
+  .quote-item-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .quote-tag {
+    font-size: 11px;
+    font-weight: 900;
+    padding: 3px 8px;
+    border-radius: 6px;
+    border: 1.5px solid var(--ink);
+  }
+  .quote-tag.student { background: var(--bio); color: var(--ink); }
+  .quote-tag.default { background: #E2E8F0; color: #334155; }
+  .quote-date {
+    font-size: 11px;
+    font-weight: 800;
+    color: #64748B;
+  }
+  .quote-body {
+    font-size: 15.5px;
+    font-weight: 900;
+    color: var(--ink);
+    line-height: 1.5;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  .quote-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .quote-meta-author {
+    font-size: 13px;
+    font-weight: 900;
+    color: var(--physics);
+  }
+  .quote-submitter {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #64748B;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 36px 16px;
+    font-size: 14px;
+    font-weight: 800;
+    color: #64748B;
+    border: 2px dashed #CBD5E1;
+    border-radius: 12px;
+  }
+
+  /* 토스트 */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: #0B0B0C;
+    color: #FFFFFF;
+    border: 3px solid var(--bio);
+    border-radius: 12px;
+    box-shadow: 5px 5px 0px rgba(0, 0, 0, 0.35);
+    padding: 12px 18px;
+    font-size: 14px;
+    font-weight: 900;
+    z-index: 9999;
+    opacity: 0;
+    transform: translateY(12px);
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 720px) {
+    .grid-2, .quotes-grid { grid-template-columns: 1fr; }
+    .card { padding: 16px; }
+    .search-input { width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="topbar-title">
+      <span class="badge-top">SCIENCE QUOTES</span>
+      <h1>💬 우리 반 과학 명언 게시판</h1>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" class="btn btn-yellow btn-sm" id="btnTeacherMod" style="display:none;">🔒 교사 관리 모드</button>
+      <a href="index.html" id="backHubLink" class="btn btn-sm">🏠 메인 허브로 돌아가기</a>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <!-- 1. 학생 명언 입력 카드 -->
+  <section class="card">
+    <div class="card-head">
+      <h2>✍️ 나만의 과학 명언 남기기</h2>
+      <span style="font-size:12.5px; font-weight:900; color:var(--physics);">저장하면 메인 페이지 배경 커서 박스에도 바로 등장해요!</span>
+    </div>
+    <p class="card-sub">
+      인상 깊었던 과학자 명언이나, 과학 수업 중 떠오른 나만의 한 줄 명언을 입력해 보세요.
+    </p>
+    <form id="quoteForm">
+      <div class="field">
+        <label for="inputQuoteText">명언 문구 (필수)</label>
+        <textarea id="inputQuoteText" maxlength="160" placeholder="예: 실패는 또 하나의 실험 데이터일 뿐이다." required></textarea>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="inputQuoteAuthor">말한 사람 / 과학자 이름 (필수)</label>
+          <input type="text" id="inputQuoteAuthor" maxlength="40" placeholder="예: 마리 퀴리 또는 30115 김과학" required>
+        </div>
+        <div class="field">
+          <label for="inputSubmitter">등록한 학생 (선택 · 학번/닉네임)</label>
+          <input type="text" id="inputSubmitter" maxlength="30" placeholder="예: 3학년 2반 빛의속도">
+        </div>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+        <span style="font-size:12px; font-weight:800; color:#64748B;">※ 욕설·장난 문구는 선생님이 삭제할 수 있어요.</span>
+        <button type="submit" class="btn btn-purple">💬 명언 저장하기</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- 2. 지금까지의 명언 리스트 -->
+  <section class="card">
+    <div class="card-head">
+      <h2>📚 지금까지 모인 명언 리스트 (<span id="quoteTotalCount">0</span>개)</h2>
+    </div>
+
+    <div class="filter-bar">
+      <div class="filter-pills" id="filterPills">
+        <button type="button" class="filter-pill active" data-filter="all">전체 보기</button>
+        <button type="button" class="filter-pill" data-filter="student">✨ 학생 등록 명언</button>
+        <button type="button" class="filter-pill" data-filter="default">🔬 기본 과학 명언</button>
+      </div>
+      <input type="text" class="search-input" id="searchInput" placeholder="명언 · 과학자 검색...">
+    </div>
+
+    <div id="quotesGrid" class="quotes-grid"></div>
+  </section>
+</main>
+
+<div class="toast" id="toast">저장되었습니다!</div>
+
+<script src="site-config.js"></script>
+<script>
+  const TEACHER_PIN = '0905';
+  const STUDENT_QUOTES_KEY = 'daeyoung_student_quotes';
+  const LIVE_SYNC_CONFIG_KEY = 'daeyoung_live_sync_config';
+
+  const qParams = new URLSearchParams(location.search);
+  const requestedManage = qParams.get('manage') === '1';
+  let isTeacherMod = false;
+  if (requestedManage) {
+    if (sessionStorage.getItem('daeyoung_teacher_authed') === 'true') {
+      isTeacherMod = true;
+    } else {
+      const pin = prompt('🔒 교사 관리 비밀번호를 입력하세요:');
+      if (pin === TEACHER_PIN) {
+        sessionStorage.setItem('daeyoung_teacher_authed', 'true');
+        isTeacherMod = true;
+      }
+    }
+  }
+  let currentFilter = 'all';
+  let searchQuery = '';
+  let studentQuotes = [];
+  let firebaseDbUrl = '';
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+  }
+
+  function loadSyncUrl() {
+    try {
+      const cfg = JSON.parse(localStorage.getItem(LIVE_SYNC_CONFIG_KEY) || '{}');
+      firebaseDbUrl = (cfg.firebaseDbUrl || '').trim().replace(/\/+$/, '');
+    } catch {
+      firebaseDbUrl = '';
+    }
+  }
+
+  function loadLocalStudentQuotes() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(STUDENT_QUOTES_KEY) || '[]');
+      studentQuotes = Array.isArray(raw) ? raw : [];
+    } catch {
+      studentQuotes = [];
+    }
+  }
+
+  function saveLocalStudentQuotes() {
+    localStorage.setItem(STUDENT_QUOTES_KEY, JSON.stringify(studentQuotes));
+  }
+
+  async function syncStudentQuotesFromFirebase() {
+    if (!firebaseDbUrl) return;
+    try {
+      const res = await fetch(`${firebaseDbUrl}/studentQuotes.json`);
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          studentQuotes = data;
+          saveLocalStudentQuotes();
+          renderQuotesList();
+        }
+      }
+    } catch {}
+  }
+
+  async function pushStudentQuotesToFirebase() {
+    if (!firebaseDbUrl) return;
+    try {
+      await fetch(`${firebaseDbUrl}/studentQuotes.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(studentQuotes)
+      });
+    } catch {}
+  }
+
+  function getAllCombinedQuotes() {
+    const siteCfg = window.loadSiteConfig ? window.loadSiteConfig() : { quotes: [] };
+    const baseQuotes = (Array.isArray(siteCfg.quotes) ? siteCfg.quotes : []).map((item, idx) => ({
+      id: `base-${idx}`,
+      q: item.q,
+      a: item.a,
+      source: 'default',
+      submitter: '',
+      createdAt: ''
+    }));
+    const stuList = studentQuotes.map((item, idx) => ({
+      id: item.id || `stu-${idx}`,
+      q: item.q,
+      a: item.a,
+      source: 'student',
+      submitter: item.submitter || '',
+      createdAt: item.createdAt || ''
+    }));
+    // 학생 최신 등록 명언이 위에 오도록 정렬
+    return [...stuList, ...baseQuotes];
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function formatDate(iso) {
+    if (!iso) return '';
+    try {
+      const d = new Date(iso);
+      return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
+    } catch {
+      return '';
+    }
+  }
+
+  function updateTeacherButtonUI() {
+    const btn = document.getElementById('btnTeacherMod');
+    const backLink = document.getElementById('backHubLink');
+    if (requestedManage) {
+      btn.style.display = 'inline-flex';
+      btn.textContent = isTeacherMod ? '🔓 교사 관리 중 (삭제 가능)' : '🔒 교사 관리 잠금';
+      btn.className = `btn btn-sm ${isTeacherMod ? 'btn-bio' : 'btn-yellow'}`;
+      if (backLink && isTeacherMod) {
+        backLink.href = 'teacher.html';
+        backLink.textContent = '👩‍🏫 교사 허브로';
+      }
+    } else {
+      btn.style.display = 'none';
+    }
+  }
+
+  function renderQuotesList() {
+    const grid = document.getElementById('quotesGrid');
+    const all = getAllCombinedQuotes();
+    document.getElementById('quoteTotalCount').textContent = String(all.length);
+
+    const qLower = searchQuery.trim().toLowerCase();
+    const filtered = all.filter(item => {
+      if (currentFilter !== 'all' && item.source !== currentFilter) return false;
+      if (!qLower) return true;
+      return (item.q || '').toLowerCase().includes(qLower)
+        || (item.a || '').toLowerCase().includes(qLower)
+        || (item.submitter || '').toLowerCase().includes(qLower);
+    });
+
+    if (filtered.length === 0) {
+      grid.innerHTML = `<div class="empty-state" style="grid-column: 1 / -1;">표시할 명언이 없습니다. 첫 번째 명언을 남겨보세요!</div>`;
+      return;
+    }
+
+    grid.innerHTML = '';
+    filtered.forEach(item => {
+      const card = document.createElement('article');
+      card.className = `quote-item ${item.source === 'student' ? 'is-student' : ''}`;
+      const deleteBtnHtml = (isTeacherMod && item.source === 'student')
+        ? `<button type="button" class="btn btn-danger btn-sm" data-del-id="${escapeHtml(item.id)}">🗑️ 삭제</button>`
+        : '';
+
+      card.innerHTML = `
+        <div>
+          <div class="quote-item-top" style="margin-bottom:10px;">
+            <span class="quote-tag ${item.source}">${item.source === 'student' ? '✨ 학생 등록' : '🔬 기본 과학 명언'}</span>
+            <span class="quote-date">${escapeHtml(formatDate(item.createdAt))}</span>
+          </div>
+          <p class="quote-body">&ldquo;${escapeHtml(item.q)}&rdquo;</p>
+        </div>
+        <div class="quote-footer">
+          <div>
+            <div class="quote-meta-author">&mdash; ${escapeHtml(item.a)}</div>
+            ${item.submitter ? `<div class="quote-submitter">등록: ${escapeHtml(item.submitter)}</div>` : ''}
+          </div>
+          ${deleteBtnHtml}
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+
+    grid.querySelectorAll('[data-del-id]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        if (!confirm('이 학생 명언을 삭제할까요?')) return;
+        const delId = btn.dataset.delId;
+        studentQuotes = studentQuotes.filter(q => q.id !== delId);
+        saveLocalStudentQuotes();
+        await pushStudentQuotesToFirebase();
+        renderQuotesList();
+        showToast('🗑️ 명언을 삭제했습니다.');
+      });
+    });
+  }
+
+  // 명언 등록 폼 제출
+  document.getElementById('quoteForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const qInput = document.getElementById('inputQuoteText');
+    const aInput = document.getElementById('inputQuoteAuthor');
+    const sInput = document.getElementById('inputSubmitter');
+
+    const q = qInput.value.trim();
+    const a = aInput.value.trim();
+    const submitter = sInput.value.trim();
+
+    if (!q || !a) {
+      alert('명언 문구와 말한 사람(과학자)을 모두 입력해 주세요.');
+      return;
+    }
+
+    const newEntry = {
+      id: 'stu-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+      q,
+      a,
+      submitter,
+      createdAt: new Date().toISOString()
+    };
+
+    studentQuotes.unshift(newEntry);
+    saveLocalStudentQuotes();
+    await pushStudentQuotesToFirebase();
+
+    qInput.value = '';
+    aInput.value = '';
+    renderQuotesList();
+    showToast('✅ 명언이 저장되었습니다! 메인 화면 배경 박스에도 반영됩니다.');
+  });
+
+  // 필터 탭
+  document.querySelectorAll('#filterPills .filter-pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#filterPills .filter-pill').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentFilter = btn.dataset.filter;
+      renderQuotesList();
+    });
+  });
+
+  // 검색
+  document.getElementById('searchInput').addEventListener('input', (e) => {
+    searchQuery = e.target.value;
+    renderQuotesList();
+  });
+
+  // 교사 관리 모드 토글
+  document.getElementById('btnTeacherMod').addEventListener('click', () => {
+    if (isTeacherMod) {
+      isTeacherMod = false;
+      updateTeacherButtonUI();
+      renderQuotesList();
+      return;
+    }
+    const pin = prompt('🔒 교사 비밀번호를 입력하세요:');
+    if (pin !== TEACHER_PIN) {
+      alert('❌ 비밀번호가 올바르지 않습니다.');
+      return;
+    }
+    isTeacherMod = true;
+    sessionStorage.setItem('daeyoung_teacher_authed', 'true');
+    updateTeacherButtonUI();
+    renderQuotesList();
+    showToast('🔓 교사 관리 모드가 켜졌습니다.');
+  });
+
+  // 다른 탭 변경 실시간 동기화
+  window.addEventListener('storage', (e) => {
+    if (e.key === STUDENT_QUOTES_KEY || e.key === window.SITE_CONFIG_STORAGE_KEY) {
+      loadLocalStudentQuotes();
+      renderQuotesList();
+    }
+  });
+
+  // 초기화
+  loadSyncUrl();
+  loadLocalStudentQuotes();
+  updateTeacherButtonUI();
+  renderQuotesList();
+  syncStudentQuotesFromFirebase();
+</script>
+</body>
+</html>
