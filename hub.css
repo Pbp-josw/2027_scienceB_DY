@@ -203,7 +203,7 @@ body {
   display: inline-block;
 }
 
-/* 2. 배경 영역 마우스 오버 시 떠오르는 과학 명언 플로팅 카드 (10초 카운트다운 바 탑재) */
+/* 2. 배경 영역 마우스 오버 시 떠오르는 과학 명언 플로팅 카드 (6초 카운트다운 바 탑재) */
 .quote-floating-card {
   position: fixed;
   pointer-events: none;
