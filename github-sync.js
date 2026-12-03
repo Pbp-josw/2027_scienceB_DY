@@ -1,11 +1,10 @@
 /**
- * 대영중학교 과학B — 브라우저 → GitHub 저장소 직접 푸시(자동 반영) 모듈
+ * 대영중학교 과학B — 웹 수정 내용 온라인 자동 반영 모듈
  * 파일명: github-sync.js
  *
  * [보안 안내]
- * - GitHub 개인 토큰(PAT)은 교사 브라우저의 localStorage(daeyoung_github_sync_config)에만 보관됩니다.
- * - site-config.js, poster-bg.js, curriculum.json 및 백업 파일에는 토큰이 절대 포함되지 않습니다.
- * - GitHub Git Data API를 사용해 수정한 설정 파일들을 1개의 깔끔한 커밋으로 원자적 반영합니다.
+ * - 온라인 반영 열쇠(비밀키)는 교사 브라우저 내부에만 안전하게 저장됩니다.
+ * - 학생 화면·설정 파일·백업 파일에는 비밀키가 절대 포함되지 않습니다.
  */
 
 (function (global) {
@@ -17,7 +16,7 @@
     repo: '2027_scienceB_DY',
     branch: 'main',
     token: '',
-    autoPushOnSave: false
+    autoPushOnSave: true
   };
 
   function loadConfig() {
@@ -28,7 +27,7 @@
         repo: (saved.repo || DEFAULT_GITHUB_SYNC.repo).trim(),
         branch: (saved.branch || DEFAULT_GITHUB_SYNC.branch).trim(),
         token: (saved.token || '').trim(),
-        autoPushOnSave: Boolean(saved.autoPushOnSave)
+        autoPushOnSave: saved.autoPushOnSave === undefined ? DEFAULT_GITHUB_SYNC.autoPushOnSave : Boolean(saved.autoPushOnSave)
       };
     } catch {
       return { ...DEFAULT_GITHUB_SYNC };
@@ -50,6 +49,10 @@
 
   function clearToken() {
     return saveConfig({ token: '', autoPushOnSave: false });
+  }
+
+  function hasToken() {
+    return Boolean(loadConfig().token);
   }
 
   function buildSiteConfigJs(siteState) {
@@ -273,15 +276,15 @@ window.POSTER_CONFIG_STORAGE_KEY = 'daeyoung_poster_config';
     try { data = await res.json(); } catch {}
 
     if (!res.ok) {
-      let hint = (data && data.message) ? data.message : `HTTP ${res.status}`;
+      let hint = (data && data.message) ? data.message : `오류 코드 ${res.status}`;
       if (res.status === 401) {
-        hint = '토큰이 올바르지 않거나 만료되었습니다. GitHub 토큰을 다시 확인해 주세요.';
+        hint = '온라인 반영 열쇠가 올바르지 않거나 만료되었습니다. 비밀키를 다시 확인해 주세요.';
       } else if (res.status === 403) {
-        hint = '저장소 쓰기 권한(Contents: Read and write)이 부족합니다. 토큰 권한을 확인해 주세요.';
+        hint = '파일 저장 권한이 꺼져 있습니다. 발급 시 파일 읽기/쓰기 권한을 켜주세요.';
       } else if (res.status === 404) {
-        hint = '저장소 또는 브랜치를 찾을 수 없습니다. 소유자/저장소명/브랜치와 토큰 저장소 범위를 확인해 주세요.';
+        hint = '연결할 사이트 주소를 찾을 수 없습니다. 아이디와 사이트 폴더 이름을 확인해 주세요.';
       } else if (res.status === 422) {
-        hint = '브랜치가 방금 변경되었습니다. 잠시 후 다시 시도해 주세요.';
+        hint = '방금 다른 변경 사항이 반영되었습니다. 1초 뒤 다시 눌러 주세요.';
       }
       const err = new Error(hint);
       err.status = res.status;
@@ -290,15 +293,36 @@ window.POSTER_CONFIG_STORAGE_KEY = 'daeyoung_poster_config';
     return data;
   }
 
+  function encodePathSegments(filePath) {
+    return String(filePath || '')
+      .split('/')
+      .filter(Boolean)
+      .map(seg => encodeURIComponent(seg))
+      .join('/');
+  }
+
+  function blobToBase64(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const result = String(reader.result || '');
+        const commaIdx = result.indexOf(',');
+        resolve(commaIdx >= 0 ? result.slice(commaIdx + 1) : result);
+      };
+      reader.onerror = () => reject(new Error('파일을 읽는 중 오류가 발생했습니다.'));
+      reader.readAsDataURL(blob);
+    });
+  }
+
   async function testConnection(overrideCfg) {
     const cfg = Object.assign(loadConfig(), overrideCfg || {});
     if (!cfg.token) {
-      throw new Error('먼저 GitHub 개인 토큰(PAT)을 입력해 주세요.');
+      throw new Error('먼저 온라인 반영 열쇠(비밀키)를 입력해 주세요.');
     }
     const base = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}`;
     const repoInfo = await ghRequest(base, cfg.token);
     if (repoInfo && repoInfo.permissions && repoInfo.permissions.push === false) {
-      throw new Error('읽기 전용 토큰입니다. GitHub 토큰 설정에서 Contents 권한을 [Read and write]로 켜주세요.');
+      throw new Error('읽기 전용 열쇠입니다. 파일 쓰기 권한이 켜진 열쇠를 사용해 주세요.');
     }
     const refInfo = await ghRequest(`${base}/git/ref/heads/${encodeURIComponent(cfg.branch)}`, cfg.token);
     return {
@@ -309,26 +333,31 @@ window.POSTER_CONFIG_STORAGE_KEY = 'daeyoung_poster_config';
     };
   }
 
+  function formatNowLabel() {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  }
+
   async function pushFiles(files, commitMessage, overrideCfg) {
     const cfg = Object.assign(loadConfig(), overrideCfg || {});
     if (!cfg.token) {
-      throw new Error('GitHub 토큰이 설정되어 있지 않습니다. [교사 편집기 → 백업 & GitHub 연동] 탭에서 토큰을 1회 입력해 주세요.');
+      throw new Error('온라인 반영 열쇠가 아직 등록되지 않았습니다. [전체 텍스트 편집기 → 온라인 반영 & 백업]에서 열쇠를 1회 입력해 주세요.');
     }
     if (!Array.isArray(files) || files.length === 0) {
-      throw new Error('푸시할 파일이 없습니다.');
+      throw new Error('반영할 파일이 없습니다.');
     }
 
     const base = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}`;
 
-    // 1. 최신 브랜치 HEAD 커밋 조회
+    // 1. 최신 상태 기준점 조회
     const refData = await ghRequest(`${base}/git/ref/heads/${encodeURIComponent(cfg.branch)}`, cfg.token);
     const headSha = refData.object.sha;
 
-    // 2. HEAD 커밋의 트리 SHA 조회
+    // 2. 기존 파일 목록 기준 트리 조회
     const commitData = await ghRequest(`${base}/git/commits/${headSha}`, cfg.token);
     const baseTreeSha = commitData.tree.sha;
 
-    // 3. 수정된 파일들을 기존 트리 위에 얹은 새 트리 생성 (UTF-8 원문 직접 전송)
+    // 3. 수정된 파일들 묶어서 새 트리 생성
     const treeEntries = files.map(f => ({
       path: f.path,
       mode: '100644',
@@ -343,10 +372,8 @@ window.POSTER_CONFIG_STORAGE_KEY = 'daeyoung_poster_config';
       })
     });
 
-    // 4. 새 커밋 생성
-    const now = new Date();
-    const timeStamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-    const finalMsg = commitMessage || `chore: update settings via teacher web editor (${timeStamp})`;
+    // 4. 변경 기록 생성
+    const finalMsg = commitMessage || `update: teacher web update (${formatNowLabel()})`;
     const newCommit = await ghRequest(`${base}/git/commits`, cfg.token, {
       method: 'POST',
       body: JSON.stringify({
@@ -356,7 +383,7 @@ window.POSTER_CONFIG_STORAGE_KEY = 'daeyoung_poster_config';
       })
     });
 
-    // 5. 브랜치 포인터를 새 커밋으로 이동
+    // 5. 웹사이트 최신 버전에 반영
     await ghRequest(`${base}/git/refs/heads/${encodeURIComponent(cfg.branch)}`, cfg.token, {
       method: 'PATCH',
       body: JSON.stringify({
@@ -369,9 +396,75 @@ window.POSTER_CONFIG_STORAGE_KEY = 'daeyoung_poster_config';
       ok: true,
       sha: newCommit.sha,
       shortSha: newCommit.sha.slice(0, 7),
-      commitUrl: `https://github.com/${cfg.owner}/${cfg.repo}/commit/${newCommit.sha}`,
+      savedTime: formatNowLabel(),
       fileCount: files.length
     };
+  }
+
+  // PDF 등 이진(바이너리) 파일 1개를 온라인 폴더(pdfs/ 등)에 바로 업로드
+  async function pushBinaryFile(filePath, fileOrBlob, commitMessage, overrideCfg) {
+    const cfg = Object.assign(loadConfig(), overrideCfg || {});
+    if (!cfg.token) {
+      throw new Error('온라인 반영 열쇠가 아직 등록되지 않았습니다.');
+    }
+    const base = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}`;
+    const encodedPath = encodePathSegments(filePath);
+    const endpoint = `${base}/contents/${encodedPath}`;
+
+    // 같은 이름 파일이 이미 있으면 덮어쓰기용 기존 식별자 조회
+    let existingSha = undefined;
+    try {
+      const checkRes = await fetch(`${endpoint}?ref=${encodeURIComponent(cfg.branch)}`, {
+        headers: {
+          'Accept': 'application/vnd.github+json',
+          'Authorization': `Bearer ${cfg.token}`
+        },
+        cache: 'no-store'
+      });
+      if (checkRes.ok) {
+        const info = await checkRes.json();
+        if (info && info.sha) existingSha = info.sha;
+      }
+    } catch {}
+
+    const base64Content = await blobToBase64(fileOrBlob);
+    const bodyObj = {
+      message: commitMessage || `upload: ${filePath} (${formatNowLabel()})`,
+      content: base64Content,
+      branch: cfg.branch
+    };
+    if (existingSha) bodyObj.sha = existingSha;
+
+    const result = await ghRequest(endpoint, cfg.token, {
+      method: 'PUT',
+      body: JSON.stringify(bodyObj)
+    });
+
+    return {
+      ok: true,
+      path: filePath,
+      savedTime: formatNowLabel(),
+      sha: result && result.commit ? result.commit.sha : ''
+    };
+  }
+
+  // 현재 브라우저의 학생 명언 / 반별 진도 데이터 안전하게 읽기
+  function readLocalQuotesJson() {
+    try {
+      const arr = JSON.parse(localStorage.getItem('daeyoung_student_quotes') || '[]');
+      return JSON.stringify(Array.isArray(arr) ? arr : [], null, 2) + '\n';
+    } catch {
+      return '[]\n';
+    }
+  }
+
+  function readLocalClassProgressJson() {
+    try {
+      const obj = JSON.parse(localStorage.getItem('daeyoung_completed_classes') || '{}');
+      return JSON.stringify(obj && typeof obj === 'object' ? obj : {}, null, 2) + '\n';
+    } catch {
+      return '{}\n';
+    }
   }
 
   global.DaeyoungGitHubSync = {
@@ -380,9 +473,13 @@ window.POSTER_CONFIG_STORAGE_KEY = 'daeyoung_poster_config';
     loadConfig,
     saveConfig,
     clearToken,
+    hasToken,
     buildSiteConfigJs,
     buildPosterBgJs,
+    readLocalQuotesJson,
+    readLocalClassProgressJson,
     testConnection,
-    pushFiles
+    pushFiles,
+    pushBinaryFile
   };
 })(window);

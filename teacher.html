@@ -105,6 +105,7 @@
       <span style="font-size:13.5px; font-weight:900;">교사 전용 관리 화면 — 텍스트 클릭 즉석 수정 · 1~8반 체크 · 수업 제어</span>
     </div>
     <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+      <span id="hubAutoSyncStatus" style="font-size:12px; font-weight:800; color:#A7F3D0;"></span>
       <a href="index.html" target="_blank" class="btn-tool" style="text-decoration:none; padding:6px 11px; font-size:12px;">👁️ 학생 화면 보기</a>
       <button type="button" class="btn-tool btn-reset" id="btnTeacherLockNow" style="padding:6px 11px; font-size:12px;">🔒 잠그기</button>
     </div>
@@ -160,8 +161,8 @@
     </div>
     <div class="toolbar-actions">
       <a href="teacher-editor.html" target="_blank" rel="opener" class="btn-tool" style="background: #FEF08A; text-decoration: none;">✏️ 전체 텍스트 · 배경 편집기</a>
-      <button type="button" class="btn-tool" id="btnHubPushGitHub" style="background: #5200FF; color: #FFFFFF;" onclick="pushHubToGitHub()">🚀 GitHub 바로 반영</button>
-      <button class="btn-tool btn-save" onclick="exportCurriculumJSON()">💾 교육과정 JSON 저장</button>
+      <button type="button" class="btn-tool" id="btnHubPushGitHub" style="background: #5200FF; color: #FFFFFF;" onclick="pushHubToGitHub(false)">☁️ 웹사이트에 바로 반영</button>
+      <button class="btn-tool btn-save" onclick="exportCurriculumJSON()">💾 교육과정 백업 저장</button>
       <label class="btn-tool btn-load">
         📥 백업 불러오기
         <input type="file" id="fileUploadInput" accept=".json" style="display: none;" onchange="importCurriculumJSON(event)">
@@ -263,12 +264,27 @@
         if (!nextText) return;
         siteConfig[key] = nextText;
         localStorage.setItem(window.SITE_CONFIG_STORAGE_KEY, JSON.stringify(siteConfig));
+        scheduleHubAutoReflect();
       });
     });
   }
 
   function saveCurriculumData() {
     localStorage.setItem('daeyoung_curriculum_data', JSON.stringify(curriculumData));
+    scheduleHubAutoReflect();
+  }
+
+  async function loadSharedClassProgress() {
+    if (localStorage.getItem('daeyoung_completed_classes')) return;
+    try {
+      const res = await fetch('class-progress.json', { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && typeof data === 'object' && Object.keys(data).length > 0) {
+          localStorage.setItem('daeyoung_completed_classes', JSON.stringify(data));
+        }
+      }
+    } catch {}
   }
 
   async function loadCurriculum() {
@@ -569,6 +585,7 @@
     map[lessonKey] = list;
     localStorage.setItem('daeyoung_completed_classes', JSON.stringify(map));
     renderCurriculum();
+    scheduleHubAutoReflect();
   };
 
   window.handleClassToggleAll = function(lessonKey) {
@@ -577,26 +594,52 @@
     map[lessonKey] = list.length >= TOTAL_CLASSES ? [] : [1, 2, 3, 4, 5, 6, 7, 8];
     localStorage.setItem('daeyoung_completed_classes', JSON.stringify(map));
     renderCurriculum();
+    scheduleHubAutoReflect();
   };
 
-  window.pushHubToGitHub = async function() {
+  let hubAutoSyncTimer = null;
+  let hubIsSyncing = false;
+  function setHubSyncStatus(text, isError) {
+    const el = document.getElementById('hubAutoSyncStatus');
+    if (!el) return;
+    el.style.color = isError ? '#FCA5A5' : '#A7F3D0';
+    el.textContent = text;
+  }
+
+  function scheduleHubAutoReflect() {
+    if (!window.DaeyoungGitHubSync) return;
+    const cfg = window.DaeyoungGitHubSync.loadConfig();
+    if (!cfg.token || !cfg.autoPushOnSave) return;
+    setHubSyncStatus('⏳ 변경 사항 자동 반영 대기 중...');
+    clearTimeout(hubAutoSyncTimer);
+    hubAutoSyncTimer = setTimeout(() => {
+      pushHubToGitHub(true);
+    }, 2200);
+  }
+
+  window.pushHubToGitHub = async function(isAuto) {
+    if (hubIsSyncing) return;
     if (!window.DaeyoungGitHubSync) {
-      alert('github-sync.js 모듈이 로드되지 않았습니다.');
+      if (!isAuto) alert('온라인 반영 모듈이 로드되지 않았습니다.');
       return;
     }
     const ghCfg = window.DaeyoungGitHubSync.loadConfig();
     if (!ghCfg.token) {
-      if (confirm('🔑 GitHub 토큰이 아직 등록되어 있지 않습니다.\n[전체 텍스트 · 배경 편집기 → 백업 & GitHub 연동] 탭에서 토큰을 1회 입력해 주세요.\n\n지금 편집기를 열까요?')) {
+      if (!isAuto && confirm('🔑 온라인 반영 열쇠(비밀키)가 아직 등록되지 않았습니다.\n[전체 텍스트 · 배경 편집기 → 온라인 반영 & 백업]에서 열쇠를 1회 입력해 주세요.\n\n지금 편집기를 열까요?')) {
         window.open('teacher-editor.html', '_blank', 'opener');
       }
       return;
     }
+    hubIsSyncing = true;
     const btn = document.getElementById('btnHubPushGitHub');
-    if (btn) { btn.disabled = true; btn.textContent = '⏳ GitHub 반영 중...'; }
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ 웹사이트 반영 중...'; }
+    setHubSyncStatus('⏳ 웹사이트에 반영하는 중...');
     try {
       const files = [
         { path: 'site-config.js', content: window.DaeyoungGitHubSync.buildSiteConfigJs(siteConfig) },
-        { path: 'curriculum.json', content: JSON.stringify(curriculumData, null, 2) + '\n' }
+        { path: 'curriculum.json', content: JSON.stringify(curriculumData, null, 2) + '\n' },
+        { path: 'class-progress.json', content: window.DaeyoungGitHubSync.readLocalClassProgressJson() },
+        { path: 'student-quotes.json', content: window.DaeyoungGitHubSync.readLocalQuotesJson() }
       ];
       // 포스터 배경 설정도 로컬에 수정 내역이 있으면 기본값과 병합해 함께 반영
       try {
@@ -614,11 +657,16 @@
       } catch {}
 
       const res = await window.DaeyoungGitHubSync.pushFiles(files, '', ghCfg);
-      alert(`✅ GitHub에 바로 반영 완료!\n(커밋: ${res.shortSha})\n약 1~2분 뒤 모든 학생 화면에 자동 적용됩니다.`);
+      setHubSyncStatus(`☁️ 웹사이트 반영 완료 (${res.savedTime.slice(11)})`);
+      if (!isAuto) {
+        alert('✅ 웹사이트에 바로 반영 완료!\n약 1~2분 뒤 모든 학생 화면에 자동 적용됩니다.');
+      }
     } catch (err) {
-      alert('❌ GitHub 반영 실패: ' + err.message);
+      setHubSyncStatus('❌ 온라인 반영 실패', true);
+      if (!isAuto) alert('❌ 온라인 반영 실패: ' + err.message);
     } finally {
-      if (btn) { btn.disabled = false; btn.textContent = '🚀 GitHub 바로 반영'; }
+      hubIsSyncing = false;
+      if (btn) { btn.disabled = false; btn.textContent = '☁️ 웹사이트에 바로 반영'; }
     }
   };
 
@@ -694,7 +742,7 @@
 
   initTeacherAuth();
   applySiteConfig();
-  loadCurriculum();
+  loadSharedClassProgress().then(() => loadCurriculum());
 </script>
 <script src="poster-bg.js"></script>
 </body>

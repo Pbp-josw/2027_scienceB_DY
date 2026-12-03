@@ -438,17 +438,17 @@
     <div class="topbar-actions">
       <a href="teacher.html" class="btn btn-sm">👩‍🏫 교사 허브</a>
       <a href="index.html" target="_blank" class="btn btn-sm">👁️ 학생 화면 보기</a>
-      <button type="button" class="btn btn-primary btn-sm" id="btnSaveAll">💾 저장하고 반영</button>
-      <button type="button" class="btn btn-purple btn-sm" id="btnPushGitHubTop" title="수정한 포스터 배경·헤더·명언·교육과정을 GitHub 저장소에 1클릭 푸시합니다">🚀 GitHub 바로 반영</button>
+      <button type="button" class="btn btn-primary btn-sm" id="btnSaveAll">💾 저장하기</button>
+      <button type="button" class="btn btn-purple btn-sm" id="btnPushGitHubTop" title="수정한 포스터·헤더·명언·단원·반별 진도를 모든 학생 화면에 바로 적용합니다">☁️ 웹사이트에 바로 반영</button>
     </div>
   </div>
 </header>
 
 <main class="container">
   <div class="tip-banner">
-    💡 <strong>사용 팁:</strong> 여기서 수정 후 <strong>[💾 저장하고 반영]</strong>을 누르면 이 브라우저에 즉시 적용되고,
-    <strong>[🚀 GitHub 바로 반영]</strong>을 누르면 파일 다운로드 없이 GitHub 저장소에 자동 푸시되어 <strong>모든 학생 화면에 영구 반영</strong>됩니다!
-    (최초 1회 <strong>[💾 백업 &amp; GitHub 연동]</strong> 탭에서 GitHub 토큰만 입력해 두세요.)
+    💡 <strong>사용 팁:</strong> 여기서 수정 후 <strong>[💾 저장하기]</strong> 또는 <strong>[☁️ 웹사이트에 바로 반영]</strong>을 누르면
+    포스터 배경·헤더·명언·교육과정·PDF·반별 체크가 <strong>모든 학생 화면에 자동으로 반영</strong>됩니다!
+    (최초 1회 <strong>[☁️ 온라인 반영 &amp; 백업]</strong> 탭에서 온라인 반영 열쇠만 입력해 두세요.)
   </div>
 
   <!-- 탭 버튼 -->
@@ -456,7 +456,7 @@
     <button type="button" class="tab-btn active" data-tab="poster">🎨 포스터 배경 &amp; 문구</button>
     <button type="button" class="tab-btn" data-tab="site">🏷️ 헤더 · 배너 · 명언</button>
     <button type="button" class="tab-btn" data-tab="curriculum">📚 학년 · 단원 · 차시</button>
-    <button type="button" class="tab-btn" data-tab="backup">💾 백업 &amp; GitHub 연동</button>
+    <button type="button" class="tab-btn" data-tab="backup">☁️ 온라인 반영 &amp; 백업</button>
   </nav>
 
   <!-- =========================================================
@@ -601,61 +601,61 @@
   </section>
 
   <!-- =========================================================
-       탭 4: GitHub 자동 푸시 & 통합 백업
+       탭 4: 온라인 자동 반영 & 통합 백업
        ========================================================= -->
   <section class="tab-panel" id="panel-backup">
     <div class="card" style="background:#FAF5FF;">
       <div class="card-head">
-        <h2>🚀 웹에서 바로 GitHub 자동 푸시 연동</h2>
+        <h2>☁️ 수정 내용 온라인 자동 반영 설정</h2>
       </div>
       <p class="card-desc">
-        GitHub 개인 토큰(PAT)을 이 교사 브라우저에 딱 1번만 저장해 두면, 포스터 배경·헤더·명언·교육과정을 웹에서 수정한 뒤
-        <strong>파일 다운로드 없이 버튼 한 번으로 GitHub 저장소에 바로 커밋·푸시</strong>할 수 있습니다.<br>
-        <span style="color:#E11D48;">🔒 보안: 토큰은 이 브라우저에만 저장되며, 학생 화면·GitHub 파일·백업 JSON에는 절대 포함되지 않습니다.</span>
+        온라인 반영 열쇠(비밀키)를 이 교사 브라우저에 딱 1번만 저장해 두면, 포스터 배경·헤더·학생 명언·교육과정·PDF·반별 체크를
+        웹에서 수정하고 저장할 때마다 <strong>별도 파일 작업 없이 모든 학생 화면에 자동 반영</strong>됩니다.<br>
+        <span style="color:#E11D48;">🔒 보안: 비밀키는 이 브라우저에만 저장되며, 학생 화면이나 백업 파일에는 절대 노출되지 않습니다.</span>
       </p>
 
       <div class="grid-3">
         <div class="field">
-          <label for="ghOwnerInput">GitHub 아이디 (Owner)</label>
+          <label for="ghOwnerInput">관리자 아이디</label>
           <input type="text" id="ghOwnerInput" value="Pbp-josw">
         </div>
         <div class="field">
-          <label for="ghRepoInput">저장소 이름 (Repo)</label>
+          <label for="ghRepoInput">사이트 폴더 이름</label>
           <input type="text" id="ghRepoInput" value="2027_scienceB_DY">
         </div>
         <div class="field">
-          <label for="ghBranchInput">브랜치 (Branch)</label>
+          <label for="ghBranchInput">기본 버전 이름</label>
           <input type="text" id="ghBranchInput" value="main">
         </div>
       </div>
 
       <div class="field">
-        <label for="ghTokenInput">GitHub 개인 토큰 (Fine-grained PAT)</label>
-        <input type="password" id="ghTokenInput" placeholder="github_pat_... 또는 ghp_..." autocomplete="off">
+        <label for="ghTokenInput">온라인 반영 열쇠 (비밀키)</label>
+        <input type="password" id="ghTokenInput" placeholder="발급받은 비밀키를 여기에 붙여넣기" autocomplete="off">
       </div>
 
       <label class="switch-row" style="margin-bottom:14px; cursor:pointer;">
-        <input type="checkbox" id="ghAutoPushCheck">
-        <span>⚡ 상단 [💾 저장하고 반영]을 누를 때 자동으로 GitHub에도 바로 푸시하기</span>
+        <input type="checkbox" id="ghAutoPushCheck" checked>
+        <span>⚡ [💾 저장하기]를 누를 때마다 모든 학생 화면에 자동으로 반영하기</span>
       </label>
 
       <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-        <button type="button" class="btn btn-primary btn-sm" id="btnSaveGhConfig">💾 GitHub 설정 저장</button>
-        <button type="button" class="btn btn-sm" id="btnTestGhConfig">🔌 연결 테스트</button>
-        <button type="button" class="btn btn-purple btn-sm" id="btnPushGitHubCard">🚀 지금 GitHub에 바로 푸시</button>
-        <button type="button" class="btn btn-danger btn-sm" id="btnClearGhToken">🗑️ 이 PC에서 토큰 삭제</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btnSaveGhConfig">💾 연결 설정 저장</button>
+        <button type="button" class="btn btn-sm" id="btnTestGhConfig">🔌 연결 확인</button>
+        <button type="button" class="btn btn-purple btn-sm" id="btnPushGitHubCard">☁️ 지금 바로 전체 반영</button>
+        <button type="button" class="btn btn-danger btn-sm" id="btnClearGhToken">🗑️ 이 PC에서 열쇠 지우기</button>
       </div>
 
       <div id="ghSyncStatus" style="font-size:13px; font-weight:900; color:#5200FF; min-height:20px; margin-bottom:10px;"></div>
 
       <details style="background:#FFFFFF; border:2px dashed #0B0B0C; border-radius:10px; padding:10px 14px; font-size:12.5px; font-weight:800; color:#334155; line-height:1.65;">
-        <summary style="cursor:pointer; font-weight:900; color:#0B0B0C;">💡 1분 만에 GitHub 토큰 발급하는 법 (최초 1회 · 코딩 불필요)</summary>
+        <summary style="cursor:pointer; font-weight:900; color:#0B0B0C;">💡 1분 만에 온라인 반영 열쇠(비밀키) 발급하는 법 (최초 1회)</summary>
         <div style="margin-top:8px;">
-          1) GitHub 로그인 후 <strong><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener" style="color:#5200FF;">여기(GitHub 토큰 발급 페이지)</a></strong>를 엽니다.<br>
-          2) <strong>Token name</strong>: <code>scienceB-editor</code> 입력 · <strong>Expiration</strong>: <code>1 year</code>(또는 Custom 1년) 선택<br>
-          3) <strong>Repository access</strong>: <code>Only select repositories</code> 선택 → <strong><code>2027_scienceB_DY</code></strong> 체크<br>
-          4) 아래 <strong>Permissions → Repository permissions → Contents</strong>를 <strong><code>Read and write</code></strong>로 변경<br>
-          5) 맨 아래 초록 버튼 <strong>Generate token</strong> 클릭 → 나오는 <code>github_pat_...</code> 문자열을 복사해 위 칸에 붙여넣고 <strong>[💾 GitHub 설정 저장]</strong>을 누르면 끝!
+          1) 로그인 후 <strong><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener" style="color:#5200FF;">여기(열쇠 발급 페이지)</a></strong>를 엽니다.<br>
+          2) 이름(Token name)에 <code>scienceB-editor</code> 입력 · 만료 기간(Expiration)은 <code>1 year</code> 선택<br>
+          3) 대상 선택(Repository access)에서 <code>Only select repositories</code> 선택 → <strong><code>2027_scienceB_DY</code></strong> 체크<br>
+          4) 아래 권한(Repository permissions)에서 <strong>Contents</strong> 항목만 <strong><code>Read and write</code></strong>로 변경<br>
+          5) 맨 아래 초록 버튼(Generate token) 클릭 → 나오는 긴 문자를 복사해 위 칸에 붙여넣고 <strong>[💾 연결 설정 저장]</strong>을 누르면 끝!
         </div>
       </details>
     </div>
@@ -666,14 +666,14 @@
       </div>
       <p class="card-desc">
         비워두어도 같은 PC/브라우저 탭 간에는 즉시 교사 페이지 넘김이 동기화됩니다.
-        교실의 <strong>학생 30대 태블릿/크롬북을 실시간으로 원격 동기화</strong>하려면 무료 Firebase Realtime Database 주소 1줄을 입력한 뒤,
-        아래 <strong>[site-config.js 다운로드]</strong>로 GitHub에 반영하면 모든 학생 태블릿에 자동 연결됩니다.
+        교실의 <strong>학생 30대 태블릿을 실시간으로 원격 동기화</strong>하려면 실시간 연결 주소 1줄을 입력한 뒤
+        <strong>[☁️ 웹사이트에 바로 반영]</strong>을 누르면 모든 학생 태블릿에 자동 연결됩니다.
       </p>
       <div class="field" style="margin-bottom:0;">
-        <label for="firebaseDbUrlInput">Firebase Realtime Database URL (선택 입력)</label>
+        <label for="firebaseDbUrlInput">실시간 동기화 주소 (Firebase 주소)</label>
         <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
-          <input type="text" id="firebaseDbUrlInput" style="flex:1 1 280px;" placeholder="예: https://my-science-lab-default-rtdb.asia-southeast1.firebasedatabase.app">
-          <button type="button" class="btn btn-purple btn-sm" id="btnTestFirebase">🔌 연결 테스트</button>
+          <input type="text" id="firebaseDbUrlInput" style="flex:1 1 280px;" placeholder="예: https://scienceb-2027-default-rtdb.asia-southeast1.firebasedatabase.app">
+          <button type="button" class="btn btn-purple btn-sm" id="btnTestFirebase">🔌 연결 확인</button>
         </div>
         <div id="firebaseTestStatus" style="font-size:12.5px; font-weight:800; color:#475569; margin-top:4px;"></div>
       </div>
@@ -683,11 +683,11 @@
       <div class="card-head">
         <h2>💾 통합 설정 백업 &amp; 복원 (1개 파일)</h2>
       </div>
-      <p class="card-desc">포스터 배경 + 헤더/명언 + 학년/단원/차시 + 1~8반 수업 완료 현황을 JSON 파일 1개로 저장하거나 다른 컴퓨터에서 불러옵니다.</p>
+      <p class="card-desc">포스터 배경 + 헤더/명언 + 학년/단원/차시 + 1~8반 수업 완료 현황을 파일 1개로 저장하거나 다른 컴퓨터에서 불러옵니다.</p>
       <div style="display:flex; flex-wrap:wrap; gap:10px;">
-        <button type="button" class="btn btn-primary" id="btnExportBundle">💾 전체 설정 JSON 백업 저장</button>
+        <button type="button" class="btn btn-primary" id="btnExportBundle">💾 전체 설정 백업 저장</button>
         <label class="btn" style="cursor:pointer;">
-          📥 전체 설정 JSON 불러오기
+          📥 전체 설정 백업 불러오기
           <input type="file" id="importBundleInput" accept=".json" style="display:none;">
         </label>
       </div>
@@ -695,15 +695,15 @@
 
     <div class="card">
       <div class="card-head">
-        <h2>🌐 GitHub 저장소 영구 반영용 파일 다운로드</h2>
+        <h2>📁 수동 보관용 개별 파일 내려받기</h2>
       </div>
       <p class="card-desc">
-        편집한 내용을 <strong>학생들 PC에서도 기본값으로 보이게</strong> 하려면, 아래 파일들을 내려받아 GitHub 저장소의 같은 파일에 덮어쓰면 됩니다.
+        위 <strong>[☁️ 웹사이트에 바로 반영]</strong>을 쓰시면 아래 수동 다운로드는 하지 않으셔도 됩니다. PC에 개별 파일을 따로 보관하고 싶을 때만 사용하세요.
       </p>
       <div style="display:flex; flex-wrap:wrap; gap:10px;">
-        <button type="button" class="btn btn-yellow" id="btnDownloadPosterJs">⬇️ poster-bg.js 다운로드</button>
-        <button type="button" class="btn btn-yellow" id="btnDownloadSiteJs">⬇️ site-config.js 다운로드</button>
-        <button type="button" class="btn btn-yellow" id="btnDownloadCurriculumJson">⬇️ curriculum.json 다운로드</button>
+        <button type="button" class="btn btn-yellow" id="btnDownloadPosterJs">⬇️ 포스터 설정 파일</button>
+        <button type="button" class="btn btn-yellow" id="btnDownloadSiteJs">⬇️ 사이트 문구 설정 파일</button>
+        <button type="button" class="btn btn-yellow" id="btnDownloadCurriculumJson">⬇️ 교육과정 데이터 파일</button>
       </div>
     </div>
 
@@ -1200,7 +1200,7 @@
             </div>
             <div class="field">
               <label>
-                <span>📄 A4 학습지 PDF 경로 (GitHub <code>pdfs/파일명.pdf</code> 또는 외부 PDF 링크)</span>
+                <span>📄 A4 학습지 PDF 경로 (<code>pdfs/파일명.pdf</code> 또는 외부 PDF 링크)</span>
                 <label class="btn btn-yellow btn-sm" style="cursor:pointer;">
                   📎 PDF 파일 선택 (미리보기 저장)
                   <input type="file" accept="application/pdf,.pdf" style="display:none;"
@@ -1337,8 +1337,15 @@
           curriculumState[gIdx].units[uIdx].lessons[lIdx].pdfUrl = suggestedPath;
           const urlInput = wrap.querySelector(`[data-l-field="${gIdx}:${uIdx}:${lIdx}:pdfUrl"]`);
           if (urlInput) urlInput.value = suggestedPath;
-          saveAllToStorage();
-          showToast(`📄 '${file.name}' 업로드 완료! (학생 배포 시 pdfs/ 폴더에도 올려주세요)`);
+          if (window.DaeyoungGitHubSync && window.DaeyoungGitHubSync.hasToken()) {
+            showToast(`⏳ '${file.name}' PDF를 웹사이트에 올리는 중...`);
+            await window.DaeyoungGitHubSync.pushBinaryFile(suggestedPath, file);
+            saveAllToStorage();
+            showToast(`☁️ '${file.name}' PDF가 웹사이트에 바로 반영되었습니다!`);
+          } else {
+            saveAllToStorage();
+            showToast(`📄 '${file.name}' 미리보기 저장 완료! (온라인 열쇠를 연결하면 학생 화면에도 자동 반영됩니다)`);
+          }
         } catch (err) {
           alert('PDF 업로드 중 오류가 발생했습니다: ' + err.message);
         }
@@ -1393,7 +1400,7 @@
   async function pushEditorChangesToGitHub(isAutoTriggered) {
     if (isPushingToGitHub) return;
     if (!window.DaeyoungGitHubSync) {
-      alert('github-sync.js 모듈이 로드되지 않았습니다.');
+      alert('온라인 반영 모듈이 로드되지 않았습니다.');
       return;
     }
 
@@ -1407,11 +1414,11 @@
     const ghCfg = window.DaeyoungGitHubSync.saveConfig(readGhFormConfig());
     if (!ghCfg.token) {
       if (!isAutoTriggered) {
-        // 백업 & GitHub 연동 탭으로 자동 이동해 안내
+        // 온라인 반영 & 백업 탭으로 자동 이동해 안내
         document.querySelectorAll('#editorTabs .tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === 'backup'));
         document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'panel-backup'));
-        setGhStatus('⚠️ 먼저 GitHub 개인 토큰(PAT)을 아래 칸에 입력해 주세요! (최초 1회만 입력하면 됩니다)', true);
-        showToast('🔑 GitHub 토큰을 먼저 입력해 주세요.');
+        setGhStatus('⚠️ 먼저 온라인 반영 열쇠(비밀키)를 아래 칸에 입력해 주세요! (최초 1회만 입력하면 됩니다)', true);
+        showToast('🔑 온라인 반영 열쇠를 먼저 입력해 주세요.');
         document.getElementById('ghTokenInput')?.focus();
       }
       return;
@@ -1420,29 +1427,31 @@
     const topBtn = document.getElementById('btnPushGitHubTop');
     const cardBtn = document.getElementById('btnPushGitHubCard');
     isPushingToGitHub = true;
-    if (topBtn) { topBtn.disabled = true; topBtn.textContent = '⏳ GitHub 푸시 중...'; }
-    if (cardBtn) { cardBtn.disabled = true; cardBtn.textContent = '⏳ GitHub 푸시 중...'; }
-    setGhStatus('⏳ poster-bg.js · site-config.js · curriculum.json을 GitHub에 푸시하는 중...', false);
+    if (topBtn) { topBtn.disabled = true; topBtn.textContent = '⏳ 웹사이트 반영 중...'; }
+    if (cardBtn) { cardBtn.disabled = true; cardBtn.textContent = '⏳ 웹사이트 반영 중...'; }
+    setGhStatus('⏳ 수정한 내용(포스터·문구·명언·교육과정·반별 진도)을 웹사이트에 반영하는 중...', false);
 
     try {
       const files = [
         { path: 'poster-bg.js', content: window.DaeyoungGitHubSync.buildPosterBgJs(posterState) },
         { path: 'site-config.js', content: window.DaeyoungGitHubSync.buildSiteConfigJs(siteState) },
-        { path: 'curriculum.json', content: JSON.stringify(curriculumState, null, 2) + '\n' }
+        { path: 'curriculum.json', content: JSON.stringify(curriculumState, null, 2) + '\n' },
+        { path: 'class-progress.json', content: window.DaeyoungGitHubSync.readLocalClassProgressJson() },
+        { path: 'student-quotes.json', content: window.DaeyoungGitHubSync.readLocalQuotesJson() }
       ];
       const result = await window.DaeyoungGitHubSync.pushFiles(files, '', ghCfg);
       setGhStatus(
-        `✅ GitHub 푸시 완료! (커밋 <a href="${result.commitUrl}" target="_blank" rel="noopener" style="color:#5200FF;">${result.shortSha}</a> · 약 1~2분 뒤 모든 학생 화면에 반영됩니다)`,
+        `✅ 웹사이트에 바로 반영 완료! (${result.savedTime} · 약 1~2분 뒤 모든 학생 화면에 자동 적용됩니다)`,
         false
       );
-      showToast(`🚀 GitHub 반영 완료! (${result.shortSha})`);
+      showToast('☁️ 웹사이트에 바로 반영되었습니다!');
     } catch (err) {
-      setGhStatus(`❌ GitHub 푸시 실패: ${escapeAttr(err.message)}`, true);
-      showToast('❌ GitHub 푸시 실패 — 연동 탭에서 상세 내용을 확인하세요.');
+      setGhStatus(`❌ 온라인 반영 실패: ${escapeAttr(err.message)}`, true);
+      showToast('❌ 온라인 반영 실패 — [온라인 반영 & 백업] 탭에서 안내를 확인하세요.');
     } finally {
       isPushingToGitHub = false;
-      if (topBtn) { topBtn.disabled = false; topBtn.textContent = '🚀 GitHub 바로 반영'; }
-      if (cardBtn) { cardBtn.disabled = false; cardBtn.textContent = '🚀 지금 GitHub에 바로 푸시'; }
+      if (topBtn) { topBtn.disabled = false; topBtn.textContent = '☁️ 웹사이트에 바로 반영'; }
+      if (cardBtn) { cardBtn.disabled = false; cardBtn.textContent = '☁️ 지금 바로 전체 반영'; }
     }
   }
 
@@ -1461,12 +1470,12 @@
     if (window.DaeyoungGitHubSync) {
       const ghCfg = window.DaeyoungGitHubSync.saveConfig(readGhFormConfig());
       if (ghCfg.autoPushOnSave && ghCfg.token) {
-        showToast('💾 로컬 저장 완료 · GitHub 자동 푸시 중...');
+        showToast('💾 저장 완료 · 웹사이트에 자동 반영 중...');
         pushEditorChangesToGitHub(true);
         return;
       }
     }
-    showToast('✅ 저장 완료! 메인 페이지에 반영되었습니다.');
+    showToast('✅ 이 브라우저에 저장되었습니다!');
   }
 
   // 파일 다운로드 유틸
@@ -1549,36 +1558,36 @@
       renderCurriculumPanel();
     });
 
-    // 저장 버튼 & GitHub 바로 반영 버튼
+    // 저장 버튼 & 웹사이트 바로 반영 버튼
     document.getElementById('btnSaveAll').addEventListener('click', saveAllToStorage);
     document.getElementById('btnPushGitHubTop')?.addEventListener('click', () => pushEditorChangesToGitHub(false));
     document.getElementById('btnPushGitHubCard')?.addEventListener('click', () => pushEditorChangesToGitHub(false));
     document.getElementById('btnSaveGhConfig')?.addEventListener('click', () => {
       if (!window.DaeyoungGitHubSync) return;
       const saved = window.DaeyoungGitHubSync.saveConfig(readGhFormConfig());
-      setGhStatus(saved.token ? '✅ GitHub 연동 설정이 이 브라우저에 안전하게 저장되었습니다.' : 'ℹ️ 저장소 정보가 저장되었습니다. 토큰을 입력하면 바로 푸시할 수 있습니다.', false);
-      showToast('💾 GitHub 설정 저장 완료!');
+      setGhStatus(saved.token ? '✅ 온라인 반영 설정이 이 브라우저에 안전하게 저장되었습니다.' : 'ℹ️ 사이트 정보가 저장되었습니다. 비밀키를 입력하면 바로 반영할 수 있습니다.', false);
+      showToast('💾 연결 설정 저장 완료!');
     });
     document.getElementById('btnTestGhConfig')?.addEventListener('click', async () => {
       if (!window.DaeyoungGitHubSync) return;
       const cfg = window.DaeyoungGitHubSync.saveConfig(readGhFormConfig());
-      setGhStatus('⏳ GitHub 저장소 연결 확인 중...', false);
+      setGhStatus('⏳ 온라인 연결 확인 중...', false);
       try {
         const res = await window.DaeyoungGitHubSync.testConnection(cfg);
-        setGhStatus(`✅ 연결 성공! (${res.fullName} · ${res.branch} 브랜치 · 쓰기 준비 완료)`, false);
+        setGhStatus(`✅ 연결 확인 완료! (${res.fullName} · 지금 바로 웹사이트 반영을 사용할 수 있습니다)`, false);
       } catch (err) {
         setGhStatus(`❌ 연결 실패: ${escapeAttr(err.message)}`, true);
       }
     });
     document.getElementById('btnClearGhToken')?.addEventListener('click', () => {
-      if (!confirm('이 PC 브라우저에 저장된 GitHub 토큰을 삭제할까요?')) return;
+      if (!confirm('이 PC 브라우저에 저장된 온라인 반영 열쇠(비밀키)를 지울까요?')) return;
       if (window.DaeyoungGitHubSync) window.DaeyoungGitHubSync.clearToken();
       const tInput = document.getElementById('ghTokenInput');
       const aChk = document.getElementById('ghAutoPushCheck');
       if (tInput) tInput.value = '';
       if (aChk) aChk.checked = false;
-      setGhStatus('🗑️ 이 브라우저에서 GitHub 토큰을 삭제했습니다.', false);
-      showToast('🗑️ GitHub 토큰이 삭제되었습니다.');
+      setGhStatus('🗑️ 이 브라우저에서 온라인 반영 열쇠를 지웠습니다.', false);
+      showToast('🗑️ 열쇠를 안전하게 지웠습니다.');
     });
 
     // Firebase 연결 테스트 버튼
@@ -1666,19 +1675,7 @@
             const syncInput = document.getElementById('firebaseDbUrlInput');
             if (syncInput) syncInput.value = parsed.liveSyncConfig.firebaseDbUrl || '';
           }
-          // 5) GitHub 직접 푸시 설정 로드 (로컬 전용)
-    if (window.DaeyoungGitHubSync) {
-      const gh = window.DaeyoungGitHubSync.loadConfig();
-      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
-      setVal('ghOwnerInput', gh.owner);
-      setVal('ghRepoInput', gh.repo);
-      setVal('ghBranchInput', gh.branch);
-      setVal('ghTokenInput', gh.token);
-      const autoChk = document.getElementById('ghAutoPushCheck');
-      if (autoChk) autoChk.checked = Boolean(gh.autoPushOnSave);
-    }
-
-    renderAllPanels();
+          renderAllPanels();
           saveAllToStorage();
           showToast('📥 백업 파일을 불러와 반영했습니다!');
         } catch (err) {

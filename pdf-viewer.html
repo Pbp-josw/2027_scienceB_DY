@@ -193,13 +193,12 @@
       <p>선생님이 이 차시의 A4 PDF 학습지를 등록하면 이 화면에서 바로 보고 인쇄·다운로드할 수 있습니다.</p>
       <div class="guide-box" id="teacherGuideBox" style="display:none;">
         <strong>👩‍🏫 선생님 PDF 등록 방법:</strong><br>
-        1) GitHub 저장소의 <code>pdfs/</code> 폴더에 PDF 파일을 올립니다. (예: <code>pdfs/복사평형.pdf</code>)<br>
-        2) <strong>교사 편집기 → [학년·단원·차시]</strong>에서 해당 차시의 PDF 경로에 <code>pdfs/복사평형.pdf</code>를 입력하면 모든 학생에게 열립니다.<br>
-        3) 아래 버튼으로 지금 이 PC에서 PDF를 바로 올려 미리보기할 수도 있습니다.
+        1) 아래 <strong>[📎 지금 PDF 파일 선택해 올리기]</strong> 버튼으로 PDF를 선택하면 바로 미리보기가 열립니다.<br>
+        2) 교사 편집기에서 <strong>온라인 반영 열쇠</strong>를 연결해 두셨다면, 파일 선택 즉시 웹사이트에도 자동 반영되어 모든 학생이 볼 수 있습니다.
       </div>
       <div class="empty-actions">
         <label class="btn btn-purple" id="emptyPdfUploadLabel" style="display:none; cursor:pointer;">
-          📎 지금 PDF 파일 선택해 미리보기
+          📎 지금 PDF 파일 선택해 올리기
           <input type="file" id="emptyPdfInput" accept="application/pdf,.pdf" style="display:none;">
         </label>
         <a href="worksheet-sample.html" class="btn">📝 웹 A4 학습지 보기</a>
@@ -209,6 +208,7 @@
 </div>
 
 <script src="pdf-storage.js"></script>
+<script src="github-sync.js"></script>
 <script>
   const TEACHER_PIN = '0905';
   const CURRICULUM_KEY = 'daeyoung_curriculum_data';
@@ -273,8 +273,49 @@
       showPdfInViewer(
         currentBlobUrl,
         file.name,
-        `로컬 업로드 미리보기: ${file.name} (학생 전체 배포 시 pdfs/${file.name} 로 GitHub에 업로드)`
+        `미리보기 준비 완료: ${file.name}`
       );
+
+      // 온라인 반영 열쇠가 설정되어 있으면 PDF 파일 업로드 + 차시 연결까지 자동 반영
+      if (window.DaeyoungGitHubSync && window.DaeyoungGitHubSync.hasToken()) {
+        const noteEl = document.getElementById('pdfSourceNote');
+        const targetPath = `pdfs/${file.name}`;
+        noteEl.textContent = `⏳ '${file.name}' 학습지를 웹사이트에 올리는 중...`;
+        try {
+          await window.DaeyoungGitHubSync.pushBinaryFile(targetPath, file);
+          // 교육과정 데이터에 pdfUrl 자동 연결 후 함께 반영
+          let curriculum = null;
+          try {
+            const saved = localStorage.getItem(CURRICULUM_KEY);
+            if (saved) curriculum = JSON.parse(saved);
+          } catch {}
+          if (!Array.isArray(curriculum)) {
+            try {
+              const res = await fetch('curriculum.json', { cache: 'no-store' });
+              if (res.ok) curriculum = await res.json();
+            } catch {}
+          }
+          if (Array.isArray(curriculum)) {
+            const g = curriculum.find(x => x.gradeId === gradeId);
+            const u = g && g.units ? g.units.find(x => x.unitId === unitId) : null;
+            const l = u && u.lessons ? u.lessons.find(x => x.n === lessonNum) : null;
+            if (l) {
+              l.pdfUrl = targetPath;
+              localStorage.setItem(CURRICULUM_KEY, JSON.stringify(curriculum));
+              await window.DaeyoungGitHubSync.pushFiles(
+                [{ path: 'curriculum.json', content: JSON.stringify(curriculum, null, 2) + '\n' }],
+                `link pdf: ${targetPath}`
+              );
+            }
+          }
+          noteEl.textContent = `☁️ 웹사이트에 바로 반영 완료! (${targetPath} · 약 1~2분 뒤 모든 학생이 열람 가능)`;
+        } catch (syncErr) {
+          noteEl.textContent = `⚠️ 이 PC 미리보기만 저장됨 (온라인 반영 오류: ${syncErr.message})`;
+        }
+      } else {
+        document.getElementById('pdfSourceNote').textContent =
+          `이 PC 미리보기: ${file.name} (교사 편집기에서 온라인 반영 열쇠를 연결하면 학생 화면에도 자동 반영됩니다)`;
+      }
     } catch (err) {
       alert('PDF 저장 중 오류가 발생했습니다: ' + err.message);
     }
@@ -333,7 +374,7 @@
         showPdfInViewer(
           currentBlobUrl,
           localRecord.name,
-          `로컬 등록 PDF: ${localRecord.name}`
+          `미리보기 등록 PDF: ${localRecord.name}`
         );
         return;
       }

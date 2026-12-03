@@ -343,6 +343,7 @@
       <h1>💬 우리 반 과학 명언 게시판</h1>
     </div>
     <div class="topbar-actions">
+      <button type="button" class="btn btn-purple btn-sm" id="btnPublishQuotes" style="display:none;">☁️ 명언 웹사이트에 반영</button>
       <button type="button" class="btn btn-yellow btn-sm" id="btnTeacherMod" style="display:none;">🔒 교사 관리 모드</button>
       <a href="index.html" id="backHubLink" class="btn btn-sm">🏠 메인 허브로 돌아가기</a>
     </div>
@@ -403,6 +404,7 @@
 <div class="toast" id="toast">저장되었습니다!</div>
 
 <script src="site-config.js"></script>
+<script src="github-sync.js"></script>
 <script>
   const TEACHER_PIN = '0905';
   const STUDENT_QUOTES_KEY = 'daeyoung_student_quotes';
@@ -462,19 +464,75 @@
     localStorage.setItem(STUDENT_QUOTES_KEY, JSON.stringify(studentQuotes));
   }
 
-  async function syncStudentQuotesFromFirebase() {
-    if (!firebaseDbUrl) return;
+  function mergeQuotesById(primaryList, secondaryList) {
+    const map = new Map();
+    [...(Array.isArray(primaryList) ? primaryList : []), ...(Array.isArray(secondaryList) ? secondaryList : [])].forEach(item => {
+      if (!item || !item.q) return;
+      const key = item.id || `${item.q}::${item.a || ''}`;
+      if (!map.has(key)) map.set(key, item);
+    });
+    return Array.from(map.values()).sort((a, b) => {
+      const ta = a.createdAt ? Date.parse(a.createdAt) : 0;
+      const tb = b.createdAt ? Date.parse(b.createdAt) : 0;
+      return tb - ta;
+    });
+  }
+
+  async function loadPublishedStudentQuotes() {
     try {
-      const res = await fetch(`${firebaseDbUrl}/studentQuotes.json`);
+      const res = await fetch('student-quotes.json', { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
-        if (Array.isArray(data)) {
-          studentQuotes = data;
+        if (Array.isArray(data) && data.length > 0) {
+          studentQuotes = mergeQuotesById(studentQuotes, data);
           saveLocalStudentQuotes();
           renderQuotesList();
         }
       }
     } catch {}
+  }
+
+  async function syncStudentQuotesFromFirebase() {
+    if (!firebaseDbUrl) return;
+    try {
+      const res = await fetch(`${firebaseDbUrl}/studentQuotes.json`, { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          studentQuotes = mergeQuotesById(data, studentQuotes);
+          saveLocalStudentQuotes();
+          renderQuotesList();
+        }
+      }
+    } catch {}
+  }
+
+  async function publishQuotesOnline(isAuto) {
+    if (!window.DaeyoungGitHubSync) return;
+    const cfg = window.DaeyoungGitHubSync.loadConfig();
+    if (!cfg.token) {
+      if (!isAuto) {
+        alert('🔑 온라인 반영 열쇠(비밀키)가 아직 등록되지 않았습니다.\n[교사 편집기 → 온라인 반영 & 백업]에서 열쇠를 1회 입력해 주세요.');
+      }
+      return;
+    }
+    if (isAuto && !cfg.autoPushOnSave) return;
+
+    const btn = document.getElementById('btnPublishQuotes');
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ 반영 중...'; }
+    try {
+      const content = JSON.stringify(studentQuotes, null, 2) + '\n';
+      await window.DaeyoungGitHubSync.pushFiles(
+        [{ path: 'student-quotes.json', content }],
+        'update: student quotes board',
+        cfg
+      );
+      showToast('☁️ 명언 목록이 웹사이트에 바로 반영되었습니다!');
+    } catch (err) {
+      if (!isAuto) alert('❌ 온라인 반영 실패: ' + err.message);
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = '☁️ 명언 웹사이트에 반영'; }
+    }
   }
 
   async function pushStudentQuotesToFirebase() {
@@ -530,17 +588,20 @@
 
   function updateTeacherButtonUI() {
     const btn = document.getElementById('btnTeacherMod');
+    const pubBtn = document.getElementById('btnPublishQuotes');
     const backLink = document.getElementById('backHubLink');
     if (requestedManage) {
       btn.style.display = 'inline-flex';
       btn.textContent = isTeacherMod ? '🔓 교사 관리 중 (삭제 가능)' : '🔒 교사 관리 잠금';
       btn.className = `btn btn-sm ${isTeacherMod ? 'btn-bio' : 'btn-yellow'}`;
+      if (pubBtn) pubBtn.style.display = isTeacherMod ? 'inline-flex' : 'none';
       if (backLink && isTeacherMod) {
         backLink.href = 'teacher.html';
         backLink.textContent = '👩‍🏫 교사 허브로';
       }
     } else {
       btn.style.display = 'none';
+      if (pubBtn) pubBtn.style.display = 'none';
     }
   }
 
@@ -599,6 +660,7 @@
         await pushStudentQuotesToFirebase();
         renderQuotesList();
         showToast('🗑️ 명언을 삭제했습니다.');
+        await publishQuotesOnline(true);
       });
     });
   }
@@ -635,6 +697,7 @@
     aInput.value = '';
     renderQuotesList();
     showToast('✅ 명언이 저장되었습니다! 메인 화면 배경 박스에도 반영됩니다.');
+    await publishQuotesOnline(true);
   });
 
   // 필터 탭
@@ -681,12 +744,14 @@
     }
   });
 
+  document.getElementById('btnPublishQuotes')?.addEventListener('click', () => publishQuotesOnline(false));
+
   // 초기화
   loadSyncUrl();
   loadLocalStudentQuotes();
   updateTeacherButtonUI();
   renderQuotesList();
-  syncStudentQuotesFromFirebase();
+  loadPublishedStudentQuotes().then(() => syncStudentQuotesFromFirebase());
 </script>
 </body>
 </html>

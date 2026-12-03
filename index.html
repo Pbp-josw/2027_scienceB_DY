@@ -575,19 +575,63 @@
     }
   });
 
-  async function syncStudentQuotesFromFirebase() {
-    const dbUrl = window.getFirebaseDbUrl ? window.getFirebaseDbUrl() : '';
-    if (!dbUrl) return;
+  async function syncPublishedClassProgress() {
     try {
-      const res = await fetch(`${dbUrl}/studentQuotes.json`);
+      const res = await fetch('class-progress.json', { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
-        if (Array.isArray(data)) {
-          localStorage.setItem(STUDENT_QUOTES_KEY, JSON.stringify(data));
-          renderActiveQuote();
+        if (data && typeof data === 'object' && Object.keys(data).length > 0) {
+          localStorage.setItem('daeyoung_completed_classes', JSON.stringify(data));
+          renderCurriculum();
         }
       }
     } catch {}
+  }
+
+  async function syncStudentQuotesFromSources() {
+    let merged = [];
+    try {
+      const localRaw = JSON.parse(localStorage.getItem(STUDENT_QUOTES_KEY) || '[]');
+      if (Array.isArray(localRaw)) merged = localRaw;
+    } catch {}
+
+    const mergeById = (base, incoming) => {
+      const map = new Map();
+      [...incoming, ...base].forEach(item => {
+        if (!item || !item.q) return;
+        const key = item.id || `${item.q}::${item.a || ''}`;
+        if (!map.has(key)) map.set(key, item);
+      });
+      return Array.from(map.values());
+    };
+
+    try {
+      const res = await fetch('student-quotes.json', { cache: 'no-store' });
+      if (res.ok) {
+        const published = await res.json();
+        if (Array.isArray(published) && published.length > 0) {
+          merged = mergeById(merged, published);
+        }
+      }
+    } catch {}
+
+    const dbUrl = window.getFirebaseDbUrl ? window.getFirebaseDbUrl() : '';
+    if (dbUrl) {
+      try {
+        const res = await fetch(`${dbUrl}/studentQuotes.json`, { cache: 'no-store' });
+        if (res.ok) {
+          const live = await res.json();
+          if (Array.isArray(live) && live.length > 0) {
+            merged = mergeById(merged, live);
+          }
+        }
+      } catch {}
+    }
+
+    if (merged.length > 0) {
+      localStorage.setItem(STUDENT_QUOTES_KEY, JSON.stringify(merged));
+      renderActiveQuote();
+    }
   }
 
   applySiteConfig();
@@ -595,7 +639,8 @@
   updateQuoteBarUI();
   loadCurriculum();
   setupAllMagnifiers();
-  syncStudentQuotesFromFirebase();
+  syncPublishedClassProgress();
+  syncStudentQuotesFromSources();
 </script>
 
 <!-- [네오 브루탈리즘 타이포그래피 포스터 배경 모듈] 원복 시 아래 1줄만 주석 처리 -->
