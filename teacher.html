@@ -160,6 +160,7 @@
     </div>
     <div class="toolbar-actions">
       <a href="teacher-editor.html" target="_blank" rel="opener" class="btn-tool" style="background: #FEF08A; text-decoration: none;">✏️ 전체 텍스트 · 배경 편집기</a>
+      <button type="button" class="btn-tool" id="btnHubPushGitHub" style="background: #5200FF; color: #FFFFFF;" onclick="pushHubToGitHub()">🚀 GitHub 바로 반영</button>
       <button class="btn-tool btn-save" onclick="exportCurriculumJSON()">💾 교육과정 JSON 저장</button>
       <label class="btn-tool btn-load">
         📥 백업 불러오기
@@ -177,6 +178,7 @@
 </div>
 
 <script src="site-config.js"></script>
+<script src="github-sync.js"></script>
 <script>
   const TEACHER_PIN = '0905';
   const TOTAL_CLASSES = 8;
@@ -575,6 +577,49 @@
     map[lessonKey] = list.length >= TOTAL_CLASSES ? [] : [1, 2, 3, 4, 5, 6, 7, 8];
     localStorage.setItem('daeyoung_completed_classes', JSON.stringify(map));
     renderCurriculum();
+  };
+
+  window.pushHubToGitHub = async function() {
+    if (!window.DaeyoungGitHubSync) {
+      alert('github-sync.js 모듈이 로드되지 않았습니다.');
+      return;
+    }
+    const ghCfg = window.DaeyoungGitHubSync.loadConfig();
+    if (!ghCfg.token) {
+      if (confirm('🔑 GitHub 토큰이 아직 등록되어 있지 않습니다.\n[전체 텍스트 · 배경 편집기 → 백업 & GitHub 연동] 탭에서 토큰을 1회 입력해 주세요.\n\n지금 편집기를 열까요?')) {
+        window.open('teacher-editor.html', '_blank', 'opener');
+      }
+      return;
+    }
+    const btn = document.getElementById('btnHubPushGitHub');
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ GitHub 반영 중...'; }
+    try {
+      const files = [
+        { path: 'site-config.js', content: window.DaeyoungGitHubSync.buildSiteConfigJs(siteConfig) },
+        { path: 'curriculum.json', content: JSON.stringify(curriculumData, null, 2) + '\n' }
+      ];
+      // 포스터 배경 설정도 로컬에 수정 내역이 있으면 기본값과 병합해 함께 반영
+      try {
+        const savedPoster = localStorage.getItem(window.POSTER_CONFIG_STORAGE_KEY || 'daeyoung_poster_config');
+        const savedMode = localStorage.getItem('daeyoung_poster_mode');
+        if (savedPoster || savedMode) {
+          const basePoster = window.DEFAULT_POSTER_CONFIG ? JSON.parse(JSON.stringify(window.DEFAULT_POSTER_CONFIG)) : {};
+          const parsedPoster = savedPoster ? JSON.parse(savedPoster) : {};
+          const mergedPoster = { ...basePoster, ...parsedPoster };
+          if (savedMode) mergedPoster.enabled = savedMode === 'on';
+          if (mergedPoster.tracks) {
+            files.push({ path: 'poster-bg.js', content: window.DaeyoungGitHubSync.buildPosterBgJs(mergedPoster) });
+          }
+        }
+      } catch {}
+
+      const res = await window.DaeyoungGitHubSync.pushFiles(files, '', ghCfg);
+      alert(`✅ GitHub에 바로 반영 완료!\n(커밋: ${res.shortSha})\n약 1~2분 뒤 모든 학생 화면에 자동 적용됩니다.`);
+    } catch (err) {
+      alert('❌ GitHub 반영 실패: ' + err.message);
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = '🚀 GitHub 바로 반영'; }
+    }
   };
 
   window.exportCurriculumJSON = function() {
