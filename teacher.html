@@ -161,7 +161,7 @@
     </div>
     <div class="toolbar-actions">
       <a href="teacher-editor.html" target="_blank" rel="opener" class="btn-tool" style="background: #FEF08A; text-decoration: none;">✏️ 전체 텍스트 · 배경 편집기</a>
-      <button type="button" class="btn-tool" id="btnHubPushGitHub" style="background: #5200FF; color: #FFFFFF;" onclick="pushHubToGitHub(false)">☁️ 웹사이트에 바로 반영</button>
+      <button type="button" class="btn-tool" id="btnHubPushGitHub" style="background: #5200FF; color: #FFFFFF;" onclick="saveHubAllToCloud(false)">☁️ 전체 즉시 저장</button>
       <button class="btn-tool btn-save" onclick="exportCurriculumJSON()">💾 교육과정 백업 저장</button>
       <label class="btn-tool btn-load">
         📥 백업 불러오기
@@ -179,13 +179,17 @@
 </div>
 
 <script src="site-config.js"></script>
+<script src="cloud-store.js"></script>
 <script src="github-sync.js"></script>
 <script>
   const TEACHER_PIN = '0905';
   const TOTAL_CLASSES = 8;
+  const CURRICULUM_PLAN_TAB_ID = '__curriculum_plan__';
 
   let siteConfig = window.loadSiteConfig ? window.loadSiteConfig() : {};
   let curriculumData = [];
+  let curriculumPlan = window.DEFAULT_CURRICULUM_PLAN ? JSON.parse(JSON.stringify(window.DEFAULT_CURRICULUM_PLAN)) : { title: '교육과정 안내', summary: '', items: [] };
+  let completedClassesMap = {};
   let currentGradeId = 'grade-3';
 
   // 교사 잠금 인증
@@ -263,46 +267,66 @@
         const nextText = el.innerText.trim();
         if (!nextText) return;
         siteConfig[key] = nextText;
-        localStorage.setItem(window.SITE_CONFIG_STORAGE_KEY, JSON.stringify(siteConfig));
-        scheduleHubAutoReflect();
+        saveSectionToCloud('siteConfig', siteConfig);
       });
     });
   }
 
-  function saveCurriculumData() {
-    localStorage.setItem('daeyoung_curriculum_data', JSON.stringify(curriculumData));
-    scheduleHubAutoReflect();
+  async function saveSectionToCloud(sectionName, value) {
+    if (!window.DaeyoungCloudStore) return;
+    setHubSyncStatus('⏳ 서버에 저장 중...');
+    try {
+      const res = await window.DaeyoungCloudStore.saveSection(sectionName, value);
+      setHubSyncStatus(`☁️ 서버 저장 완료 (${res.savedAt}) · 모든 기기 즉시 반영`);
+    } catch (err) {
+      setHubSyncStatus('❌ 서버 저장 실패: ' + err.message, true);
+    }
   }
 
-  async function loadSharedClassProgress() {
-    if (localStorage.getItem('daeyoung_completed_classes')) return;
-    try {
-      const res = await fetch('class-progress.json', { cache: 'no-store' });
-      if (res.ok) {
-        const data = await res.json();
-        if (data && typeof data === 'object' && Object.keys(data).length > 0) {
-          localStorage.setItem('daeyoung_completed_classes', JSON.stringify(data));
-        }
-      }
-    } catch {}
+  function saveCurriculumData() {
+    saveSectionToCloud('curriculumData', curriculumData);
   }
 
   async function loadCurriculum() {
-    const saved = localStorage.getItem('daeyoung_curriculum_data');
-    if (saved) {
-      try {
-        curriculumData = JSON.parse(saved);
-        renderGradeTabs();
-        renderCurriculum();
-        return;
-      } catch {}
+    if (window.DaeyoungCloudStore) {
+      window.DaeyoungCloudStore.clearLegacyLocalCaches();
     }
 
+    // 1) 정적 기본 파일 폴백 로드
     try {
-      const res = await fetch('curriculum.json');
-      if (!res.ok) throw new Error();
-      curriculumData = await res.json();
-    } catch {
+      const res = await fetch('curriculum.json', { cache: 'no-store' });
+      if (res.ok) curriculumData = await res.json();
+    } catch {}
+    try {
+      const res = await fetch('class-progress.json', { cache: 'no-store' });
+      if (res.ok) {
+        const p = await res.json();
+        if (p && typeof p === 'object') completedClassesMap = p;
+      }
+    } catch {}
+
+    // 2) 중앙 서버(Firebase) 최신 데이터 우선 적용
+    if (window.DaeyoungCloudStore) {
+      const cloud = await window.DaeyoungCloudStore.loadAll();
+      if (cloud) {
+        if (cloud.siteConfig) applySiteConfig();
+        if (cloud.posterConfig && window.refreshPosterBackground) {
+          window.refreshPosterBackground(cloud.posterConfig);
+        }
+        if (Array.isArray(cloud.curriculumData) && cloud.curriculumData.length > 0) {
+          curriculumData = cloud.curriculumData;
+        }
+        if (cloud.curriculumPlan) {
+          curriculumPlan = window.DaeyoungCloudStore.normalizeCurriculumPlan(cloud.curriculumPlan);
+        }
+        if (cloud.classProgress && typeof cloud.classProgress === 'object') {
+          completedClassesMap = cloud.classProgress;
+        }
+        setHubSyncStatus('☁️ 최신 서버 데이터 동기화됨');
+      }
+    }
+
+    if (!Array.isArray(curriculumData) || curriculumData.length === 0) {
       curriculumData = [
         {
           gradeId: 'grade-3', gradeName: '3학년 과학B',
@@ -328,7 +352,7 @@
     const tabsContainer = document.getElementById('gradeTabs');
     tabsContainer.innerHTML = '';
 
-    if (!curriculumData.some(g => g.gradeId === currentGradeId) && curriculumData.length > 0) {
+    if (currentGradeId !== CURRICULUM_PLAN_TAB_ID && !curriculumData.some(g => g.gradeId === currentGradeId) && curriculumData.length > 0) {
       currentGradeId = curriculumData[0].gradeId;
     }
 
@@ -344,6 +368,17 @@
       };
       tabsContainer.appendChild(btn);
     });
+
+    const planBtn = document.createElement('button');
+    planBtn.className = 'tab-btn';
+    planBtn.setAttribute('aria-selected', currentGradeId === CURRICULUM_PLAN_TAB_ID ? 'true' : 'false');
+    planBtn.textContent = '📋 교육과정';
+    planBtn.onclick = () => {
+      currentGradeId = CURRICULUM_PLAN_TAB_ID;
+      renderGradeTabs();
+      renderCurriculum();
+    };
+    tabsContainer.appendChild(planBtn);
 
     const addGradeBtn = document.createElement('button');
     addGradeBtn.className = 'btn-add-grade';
@@ -376,13 +411,128 @@
     renderCurriculum();
   }
 
+  function escapeHtmlText(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function renderTeacherCurriculumPlan(mainList) {
+    const plan = curriculumPlan || { title: '교육과정 안내', summary: '', items: [] };
+    if (!Array.isArray(plan.items)) plan.items = [];
+
+    const wrap = document.createElement('div');
+    wrap.className = 'curriculum-plan-wrap';
+
+    const itemsHtml = plan.items.map((item, idx) => `
+      <article class="plan-item-card">
+        <div class="plan-item-head">
+          <span class="plan-item-badge editable-field" contenteditable="true" spellcheck="false" data-plan-field="badge" data-plan-idx="${idx}">${escapeHtmlText(item.badge || '안내')}</span>
+          <button type="button" class="btn-tool btn-reset" style="padding:3px 8px; font-size:11px;" onclick="deletePlanCard(${idx})">삭제</button>
+        </div>
+        <h3 class="plan-item-title editable-field" contenteditable="true" spellcheck="false" data-plan-field="title" data-plan-idx="${idx}">${escapeHtmlText(item.title || '')}</h3>
+        <p class="plan-item-body editable-field" contenteditable="true" spellcheck="false" data-plan-field="body" data-plan-idx="${idx}">${escapeHtmlText(item.body || '')}</p>
+      </article>
+    `).join('');
+
+    const roadmapHtml = curriculumData.map(g => {
+      const unitCards = (g.units || []).map(u => `
+        <div class="roadmap-unit-row" data-jump-grade="${escapeHtmlText(g.gradeId)}" data-jump-unit="${escapeHtmlText(u.unitId)}">
+          <div class="roadmap-unit-left">
+            <div class="roadmap-stamp" style="border-color:${u.color}; color:${u.color};">${escapeHtmlText(u.stamp || '科')}</div>
+            <div>
+              <div class="roadmap-unit-meta">${escapeHtmlText(u.major)} &rsaquo; ${escapeHtmlText(u.minor)}</div>
+              <div class="roadmap-unit-name">${escapeHtmlText(u.title)}</div>
+            </div>
+          </div>
+          <span class="roadmap-unit-count">${(u.lessons || []).length}차시 →</span>
+        </div>
+      `).join('');
+      return `
+        <div class="roadmap-grade-block">
+          <div class="roadmap-grade-title">${escapeHtmlText(g.gradeName)}</div>
+          <div class="roadmap-unit-grid">${unitCards}</div>
+        </div>
+      `;
+    }).join('');
+
+    wrap.innerHTML = `
+      <section class="plan-hero-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+          <span class="plan-hero-badge">CURRICULUM OVERVIEW · 클릭해서 바로 수정</span>
+          <button type="button" class="btn-tool" style="background:#FEF08A; padding:6px 12px; font-size:12.5px;" onclick="addPlanCard()">+ 안내 카드 추가</button>
+        </div>
+        <h2 class="plan-hero-title editable-field" contenteditable="true" spellcheck="false" data-plan-hero="title">${escapeHtmlText(plan.title)}</h2>
+        <p class="plan-hero-summary editable-field" contenteditable="true" spellcheck="false" data-plan-hero="summary">${escapeHtmlText(plan.summary)}</p>
+      </section>
+      <section class="plan-cards-grid">${itemsHtml}</section>
+      <section class="roadmap-card">
+        <h3>🗺️ 전체 학년 단원 · 차시 로드맵 (클릭하면 해당 단원으로 이동)</h3>
+        ${roadmapHtml}
+      </section>
+    `;
+    mainList.appendChild(wrap);
+
+    wrap.querySelectorAll('[data-plan-hero]').forEach(el => {
+      el.addEventListener('blur', () => {
+        curriculumPlan[el.dataset.planHero] = el.innerText.trim();
+        saveSectionToCloud('curriculumPlan', curriculumPlan);
+      });
+    });
+    wrap.querySelectorAll('[data-plan-field]').forEach(el => {
+      el.addEventListener('blur', () => {
+        const idx = Number(el.dataset.planIdx);
+        if (curriculumPlan.items[idx]) {
+          curriculumPlan.items[idx][el.dataset.planField] = el.innerText.trim();
+          saveSectionToCloud('curriculumPlan', curriculumPlan);
+        }
+      });
+    });
+    wrap.querySelectorAll('[data-jump-grade]').forEach(el => {
+      el.addEventListener('click', () => {
+        const gId = el.dataset.jumpGrade;
+        const uId = el.dataset.jumpUnit;
+        currentGradeId = gId;
+        renderGradeTabs();
+        renderCurriculum();
+        setTimeout(() => {
+          const target = document.getElementById(uId);
+          if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 60);
+      });
+    });
+  }
+
+  window.addPlanCard = function() {
+    curriculumPlan.items.push({
+      badge: '새 항목',
+      title: '새로운 교육과정 안내 제목',
+      body: '클릭해서 내용을 바로 입력하면 서버에 자동 저장됩니다.'
+    });
+    renderCurriculum();
+    saveSectionToCloud('curriculumPlan', curriculumPlan);
+  };
+
+  window.deletePlanCard = function(idx) {
+    if (!confirm('이 교육과정 안내 카드를 삭제할까요?')) return;
+    curriculumPlan.items.splice(idx, 1);
+    renderCurriculum();
+    saveSectionToCloud('curriculumPlan', curriculumPlan);
+  };
+
   function renderCurriculum() {
     const mainList = document.getElementById('curriculumList');
     mainList.innerHTML = '';
+
+    if (currentGradeId === CURRICULUM_PLAN_TAB_ID) {
+      renderTeacherCurriculumPlan(mainList);
+      return;
+    }
+
     const currentGrade = curriculumData.find(g => g.gradeId === currentGradeId);
     if (!currentGrade || !currentGrade.units) return;
-
-    const completedClassesMap = JSON.parse(localStorage.getItem('daeyoung_completed_classes') || '{}');
 
     currentGrade.units.forEach((unit) => {
       const totalLessons = unit.lessons.length;
@@ -574,31 +724,25 @@
   };
 
   window.handleClassCheckClick = function(lessonKey, classNum) {
-    const map = JSON.parse(localStorage.getItem('daeyoung_completed_classes') || '{}');
-    let list = Array.isArray(map[lessonKey]) ? map[lessonKey] : [];
+    let list = Array.isArray(completedClassesMap[lessonKey]) ? completedClassesMap[lessonKey] : [];
     if (list.includes(classNum)) {
       list = list.filter(c => c !== classNum);
     } else {
       list.push(classNum);
       list.sort((a, b) => a - b);
     }
-    map[lessonKey] = list;
-    localStorage.setItem('daeyoung_completed_classes', JSON.stringify(map));
+    completedClassesMap[lessonKey] = list;
     renderCurriculum();
-    scheduleHubAutoReflect();
+    saveSectionToCloud('classProgress', completedClassesMap);
   };
 
   window.handleClassToggleAll = function(lessonKey) {
-    const map = JSON.parse(localStorage.getItem('daeyoung_completed_classes') || '{}');
-    const list = Array.isArray(map[lessonKey]) ? map[lessonKey] : [];
-    map[lessonKey] = list.length >= TOTAL_CLASSES ? [] : [1, 2, 3, 4, 5, 6, 7, 8];
-    localStorage.setItem('daeyoung_completed_classes', JSON.stringify(map));
+    const list = Array.isArray(completedClassesMap[lessonKey]) ? completedClassesMap[lessonKey] : [];
+    completedClassesMap[lessonKey] = list.length >= TOTAL_CLASSES ? [] : [1, 2, 3, 4, 5, 6, 7, 8];
     renderCurriculum();
-    scheduleHubAutoReflect();
+    saveSectionToCloud('classProgress', completedClassesMap);
   };
 
-  let hubAutoSyncTimer = null;
-  let hubIsSyncing = false;
   function setHubSyncStatus(text, isError) {
     const el = document.getElementById('hubAutoSyncStatus');
     if (!el) return;
@@ -606,67 +750,27 @@
     el.textContent = text;
   }
 
-  function scheduleHubAutoReflect() {
-    if (!window.DaeyoungGitHubSync) return;
-    const cfg = window.DaeyoungGitHubSync.loadConfig();
-    if (!cfg.token || !cfg.autoPushOnSave) return;
-    setHubSyncStatus('⏳ 변경 사항 자동 반영 대기 중...');
-    clearTimeout(hubAutoSyncTimer);
-    hubAutoSyncTimer = setTimeout(() => {
-      pushHubToGitHub(true);
-    }, 2200);
-  }
-
-  window.pushHubToGitHub = async function(isAuto) {
-    if (hubIsSyncing) return;
-    if (!window.DaeyoungGitHubSync) {
-      if (!isAuto) alert('온라인 반영 모듈이 로드되지 않았습니다.');
-      return;
-    }
-    const ghCfg = window.DaeyoungGitHubSync.loadConfig();
-    if (!ghCfg.token) {
-      if (!isAuto && confirm('🔑 온라인 반영 열쇠(비밀키)가 아직 등록되지 않았습니다.\n[전체 텍스트 · 배경 편집기 → 온라인 반영 & 백업]에서 열쇠를 1회 입력해 주세요.\n\n지금 편집기를 열까요?')) {
-        window.open('teacher-editor.html', '_blank', 'opener');
-      }
-      return;
-    }
-    hubIsSyncing = true;
+  window.saveHubAllToCloud = async function(isSilent) {
+    if (!window.DaeyoungCloudStore) return;
     const btn = document.getElementById('btnHubPushGitHub');
-    if (btn) { btn.disabled = true; btn.textContent = '⏳ 웹사이트 반영 중...'; }
-    setHubSyncStatus('⏳ 웹사이트에 반영하는 중...');
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ 서버 저장 중...'; }
+    setHubSyncStatus('⏳ 모든 데이터를 서버에 저장 중...');
     try {
-      const files = [
-        { path: 'site-config.js', content: window.DaeyoungGitHubSync.buildSiteConfigJs(siteConfig) },
-        { path: 'curriculum.json', content: JSON.stringify(curriculumData, null, 2) + '\n' },
-        { path: 'class-progress.json', content: window.DaeyoungGitHubSync.readLocalClassProgressJson() },
-        { path: 'student-quotes.json', content: window.DaeyoungGitHubSync.readLocalQuotesJson() }
-      ];
-      // 포스터 배경 설정도 로컬에 수정 내역이 있으면 기본값과 병합해 함께 반영
-      try {
-        const savedPoster = localStorage.getItem(window.POSTER_CONFIG_STORAGE_KEY || 'daeyoung_poster_config');
-        const savedMode = localStorage.getItem('daeyoung_poster_mode');
-        if (savedPoster || savedMode) {
-          const basePoster = window.DEFAULT_POSTER_CONFIG ? JSON.parse(JSON.stringify(window.DEFAULT_POSTER_CONFIG)) : {};
-          const parsedPoster = savedPoster ? JSON.parse(savedPoster) : {};
-          const mergedPoster = { ...basePoster, ...parsedPoster };
-          if (savedMode) mergedPoster.enabled = savedMode === 'on';
-          if (mergedPoster.tracks) {
-            files.push({ path: 'poster-bg.js', content: window.DaeyoungGitHubSync.buildPosterBgJs(mergedPoster) });
-          }
-        }
-      } catch {}
-
-      const res = await window.DaeyoungGitHubSync.pushFiles(files, '', ghCfg);
-      setHubSyncStatus(`☁️ 웹사이트 반영 완료 (${res.savedTime.slice(11)})`);
-      if (!isAuto) {
-        alert('✅ 웹사이트에 바로 반영 완료!\n약 1~2분 뒤 모든 학생 화면에 자동 적용됩니다.');
+      const res = await window.DaeyoungCloudStore.saveMany({
+        siteConfig,
+        curriculumData,
+        curriculumPlan,
+        classProgress: completedClassesMap
+      });
+      setHubSyncStatus(`☁️ 서버 저장 완료 (${res.savedAt})`);
+      if (!isSilent) {
+        alert('✅ 서버에 저장 완료!\n구글 계정을 바꾸거나 다른 기기·학생 태블릿에서 열어도 즉시 반영됩니다.');
       }
     } catch (err) {
-      setHubSyncStatus('❌ 온라인 반영 실패', true);
-      if (!isAuto) alert('❌ 온라인 반영 실패: ' + err.message);
+      setHubSyncStatus('❌ 서버 저장 실패', true);
+      if (!isSilent) alert('❌ 서버 저장 실패: ' + err.message);
     } finally {
-      hubIsSyncing = false;
-      if (btn) { btn.disabled = false; btn.textContent = '☁️ 웹사이트에 바로 반영'; }
+      if (btn) { btn.disabled = false; btn.textContent = '☁️ 전체 즉시 저장'; }
     }
   };
 
@@ -742,7 +846,7 @@
 
   initTeacherAuth();
   applySiteConfig();
-  loadSharedClassProgress().then(() => loadCurriculum());
+  loadCurriculum();
 </script>
 <script src="poster-bg.js"></script>
 </body>

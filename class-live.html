@@ -806,6 +806,7 @@
 </div>
 
 <script src="site-config.js"></script>
+<script src="cloud-store.js"></script>
 <script>
   const TEACHER_PIN = '0905';
   const CURRICULUM_KEY = 'daeyoung_curriculum_data';
@@ -885,14 +886,14 @@
     }
 
     let curriculum = null;
-    try {
-      const saved = localStorage.getItem(CURRICULUM_KEY);
-      if (saved) curriculum = JSON.parse(saved);
-    } catch {}
+    if (window.DaeyoungCloudStore) {
+      const cloudCurr = await window.DaeyoungCloudStore.loadSection('curriculumData');
+      if (Array.isArray(cloudCurr) && cloudCurr.length > 0) curriculum = cloudCurr;
+    }
 
     if (!Array.isArray(curriculum)) {
       try {
-        const res = await fetch('curriculum.json');
+        const res = await fetch('curriculum.json', { cache: 'no-store' });
         if (res.ok) curriculum = await res.json();
       } catch {}
     }

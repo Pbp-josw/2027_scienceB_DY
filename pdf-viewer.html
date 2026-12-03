@@ -207,6 +207,8 @@
   </main>
 </div>
 
+<script src="site-config.js"></script>
+<script src="cloud-store.js"></script>
 <script src="pdf-storage.js"></script>
 <script src="github-sync.js"></script>
 <script>
@@ -285,10 +287,10 @@
           await window.DaeyoungGitHubSync.pushBinaryFile(targetPath, file);
           // 교육과정 데이터에 pdfUrl 자동 연결 후 함께 반영
           let curriculum = null;
-          try {
-            const saved = localStorage.getItem(CURRICULUM_KEY);
-            if (saved) curriculum = JSON.parse(saved);
-          } catch {}
+          if (window.DaeyoungCloudStore) {
+            const cloudCurr = await window.DaeyoungCloudStore.loadSection('curriculumData');
+            if (Array.isArray(cloudCurr) && cloudCurr.length > 0) curriculum = cloudCurr;
+          }
           if (!Array.isArray(curriculum)) {
             try {
               const res = await fetch('curriculum.json', { cache: 'no-store' });
@@ -301,7 +303,9 @@
             const l = u && u.lessons ? u.lessons.find(x => x.n === lessonNum) : null;
             if (l) {
               l.pdfUrl = targetPath;
-              localStorage.setItem(CURRICULUM_KEY, JSON.stringify(curriculum));
+              if (window.DaeyoungCloudStore) {
+                await window.DaeyoungCloudStore.saveSection('curriculumData', curriculum);
+              }
               await window.DaeyoungGitHubSync.pushFiles(
                 [{ path: 'curriculum.json', content: JSON.stringify(curriculum, null, 2) + '\n' }],
                 `link pdf: ${targetPath}`
@@ -337,15 +341,15 @@
       e.target.value = '';
     });
 
-    // 차시 정보 조회
+    // 차시 정보 조회 (중앙 서버 우선)
     let curriculum = null;
-    try {
-      const saved = localStorage.getItem(CURRICULUM_KEY);
-      if (saved) curriculum = JSON.parse(saved);
-    } catch {}
+    if (window.DaeyoungCloudStore) {
+      const cloudCurr = await window.DaeyoungCloudStore.loadSection('curriculumData');
+      if (Array.isArray(cloudCurr) && cloudCurr.length > 0) curriculum = cloudCurr;
+    }
     if (!Array.isArray(curriculum)) {
       try {
-        const res = await fetch('curriculum.json');
+        const res = await fetch('curriculum.json', { cache: 'no-store' });
         if (res.ok) curriculum = await res.json();
       } catch {}
     }

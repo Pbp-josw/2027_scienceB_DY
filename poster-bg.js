@@ -76,27 +76,21 @@ window.DEFAULT_POSTER_CONFIG = DEFAULT_POSTER_CONFIG;
 window.POSTER_CONFIG_STORAGE_KEY = 'daeyoung_poster_config';
 
 (function initPosterBackground() {
-  const MODE_STORAGE_KEY = 'daeyoung_poster_mode';
-  const CONFIG_STORAGE_KEY = window.POSTER_CONFIG_STORAGE_KEY;
+  let activePosterConfig = JSON.parse(JSON.stringify(DEFAULT_POSTER_CONFIG));
 
-  function loadPosterConfig() {
-    const saved = localStorage.getItem(CONFIG_STORAGE_KEY);
-    if (!saved) return JSON.parse(JSON.stringify(DEFAULT_POSTER_CONFIG));
-    try {
-      const parsed = JSON.parse(saved);
-      return {
-        ...JSON.parse(JSON.stringify(DEFAULT_POSTER_CONFIG)),
-        ...parsed,
-        ribbonItems: Array.isArray(parsed.ribbonItems) && parsed.ribbonItems.length > 0
-          ? parsed.ribbonItems
-          : DEFAULT_POSTER_CONFIG.ribbonItems,
-        tracks: Array.isArray(parsed.tracks) && parsed.tracks.length > 0
-          ? parsed.tracks
-          : DEFAULT_POSTER_CONFIG.tracks
-      };
-    } catch (e) {
-      return JSON.parse(JSON.stringify(DEFAULT_POSTER_CONFIG));
-    }
+  function mergePosterConfig(incoming) {
+    const base = JSON.parse(JSON.stringify(DEFAULT_POSTER_CONFIG));
+    if (!incoming || typeof incoming !== 'object') return base;
+    return {
+      ...base,
+      ...incoming,
+      ribbonItems: Array.isArray(incoming.ribbonItems) && incoming.ribbonItems.length > 0
+        ? incoming.ribbonItems
+        : base.ribbonItems,
+      tracks: Array.isArray(incoming.tracks) && incoming.tracks.length > 0
+        ? incoming.tracks
+        : base.tracks
+    };
   }
 
   function applyConfigVars(cfg) {
@@ -210,28 +204,35 @@ window.POSTER_CONFIG_STORAGE_KEY = 'daeyoung_poster_config';
   }
 
   // 3. 상태 반영 및 버튼 라벨 업데이트
-  function applyPosterMode(isOn, persist) {
+  function applyPosterMode(isOn, persistToCloud) {
     document.body.classList.toggle('poster-mode', isOn);
+    activePosterConfig.enabled = isOn;
     const btn = document.getElementById('btnPosterToggle');
     if (btn) {
       btn.setAttribute('aria-pressed', isOn ? 'true' : 'false');
       btn.textContent = isOn ? '🎨 포스터 배경 ON' : '🎨 포스터 배경 OFF';
     }
-    if (persist) {
-      localStorage.setItem(MODE_STORAGE_KEY, isOn ? 'on' : 'off');
+    if (persistToCloud && document.body.classList.contains('is-teacher-mode') && window.DaeyoungCloudStore) {
+      window.DaeyoungCloudStore.saveSection('posterConfig', activePosterConfig).catch(() => {});
     }
   }
 
-  function renderPosterFromStorage() {
+  function renderPosterWithConfig(incoming) {
     if (document.body && document.body.dataset.posterConfigOnly === 'true') return;
-    const cfg = loadPosterConfig();
-    applyConfigVars(cfg);
-    buildBackgroundTracks(cfg);
-    buildTopRibbon(cfg);
+    activePosterConfig = mergePosterConfig(incoming || window.__CLOUD_POSTER_CONFIG);
+    applyConfigVars(activePosterConfig);
+    buildBackgroundTracks(activePosterConfig);
+    buildTopRibbon(activePosterConfig);
+    applyPosterMode(activePosterConfig.enabled !== false, false);
+  }
 
-    const savedMode = localStorage.getItem(MODE_STORAGE_KEY);
-    const initialOn = savedMode ? savedMode === 'on' : (cfg.enabled !== false);
-    applyPosterMode(initialOn, false);
+  async function syncPosterFromCloud() {
+    if (document.body && document.body.dataset.posterConfigOnly === 'true') return;
+    if (!window.DaeyoungCloudStore) return;
+    const cloudPoster = await window.DaeyoungCloudStore.loadSection('posterConfig');
+    if (cloudPoster && typeof cloudPoster === 'object') {
+      renderPosterWithConfig(cloudPoster);
+    }
   }
 
   function bindToggleButton() {
@@ -246,17 +247,12 @@ window.POSTER_CONFIG_STORAGE_KEY = 'daeyoung_poster_config';
 
   function start() {
     if (document.body && document.body.dataset.posterConfigOnly === 'true') return;
-    renderPosterFromStorage();
+    renderPosterWithConfig(window.__CLOUD_POSTER_CONFIG);
     bindToggleButton();
+    syncPosterFromCloud();
   }
 
-  // 외부에서 수동 갱신하거나 다른 탭(teacher-editor.html) 변경 시 즉시 동기화
-  window.refreshPosterBackground = renderPosterFromStorage;
-  window.addEventListener('storage', (e) => {
-    if (e.key === CONFIG_STORAGE_KEY || e.key === MODE_STORAGE_KEY) {
-      renderPosterFromStorage();
-    }
-  });
+  window.refreshPosterBackground = renderPosterWithConfig;
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', start);

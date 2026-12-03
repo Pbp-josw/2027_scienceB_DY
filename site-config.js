@@ -37,32 +37,24 @@ window.DEFAULT_SITE_CONFIG = DEFAULT_SITE_CONFIG;
 window.SITE_CONFIG_STORAGE_KEY = 'daeyoung_site_config';
 
 window.loadSiteConfig = function loadSiteConfig() {
-  const saved = localStorage.getItem(window.SITE_CONFIG_STORAGE_KEY);
   const fallback = JSON.parse(JSON.stringify(DEFAULT_SITE_CONFIG));
-  if (!saved) return fallback;
-  try {
-    const parsed = JSON.parse(saved);
-    return {
-      ...fallback,
-      ...parsed,
-      firebaseDbUrl: typeof parsed.firebaseDbUrl === 'string' && parsed.firebaseDbUrl.trim()
-        ? parsed.firebaseDbUrl.trim().replace(/\/+$/, '')
-        : (fallback.firebaseDbUrl || '').trim().replace(/\/+$/, ''),
-      stamps: Array.isArray(parsed.stamps) && parsed.stamps.length > 0 ? parsed.stamps : fallback.stamps,
-      quotes: Array.isArray(parsed.quotes) && parsed.quotes.length > 0 ? parsed.quotes : fallback.quotes
-    };
-  } catch (e) {
-    return fallback;
-  }
+  const cloud = window.__CLOUD_SITE_CONFIG;
+  if (!cloud || typeof cloud !== 'object') return fallback;
+  return {
+    ...fallback,
+    ...cloud,
+    firebaseDbUrl: typeof cloud.firebaseDbUrl === 'string' && cloud.firebaseDbUrl.trim()
+      ? cloud.firebaseDbUrl.trim().replace(/\/+$/, '')
+      : (fallback.firebaseDbUrl || '').trim().replace(/\/+$/, ''),
+    stamps: Array.isArray(cloud.stamps) && cloud.stamps.length > 0 ? cloud.stamps : fallback.stamps,
+    quotes: Array.isArray(cloud.quotes) && cloud.quotes.length > 0 ? cloud.quotes : fallback.quotes
+  };
 };
 
 window.getFirebaseDbUrl = function getFirebaseDbUrl() {
-  try {
-    const syncCfg = JSON.parse(localStorage.getItem('daeyoung_live_sync_config') || '{}');
-    if (syncCfg && typeof syncCfg.firebaseDbUrl === 'string' && syncCfg.firebaseDbUrl.trim()) {
-      return syncCfg.firebaseDbUrl.trim().replace(/\/+$/, '');
-    }
-  } catch (e) {}
-  const cfg = window.loadSiteConfig ? window.loadSiteConfig() : DEFAULT_SITE_CONFIG;
-  return String((cfg && cfg.firebaseDbUrl) || DEFAULT_SITE_CONFIG.firebaseDbUrl || '').trim().replace(/\/+$/, '');
+  const cloud = window.__CLOUD_SITE_CONFIG;
+  if (cloud && typeof cloud.firebaseDbUrl === 'string' && cloud.firebaseDbUrl.trim()) {
+    return cloud.firebaseDbUrl.trim().replace(/\/+$/, '');
+  }
+  return String(DEFAULT_SITE_CONFIG.firebaseDbUrl || '').trim().replace(/\/+$/, '');
 };

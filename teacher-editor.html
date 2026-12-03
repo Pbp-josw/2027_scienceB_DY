@@ -438,17 +438,15 @@
     <div class="topbar-actions">
       <a href="teacher.html" class="btn btn-sm">👩‍🏫 교사 허브</a>
       <a href="index.html" target="_blank" class="btn btn-sm">👁️ 학생 화면 보기</a>
-      <button type="button" class="btn btn-primary btn-sm" id="btnSaveAll">💾 저장하기</button>
-      <button type="button" class="btn btn-purple btn-sm" id="btnPushGitHubTop" title="수정한 포스터·헤더·명언·단원·반별 진도를 모든 학생 화면에 바로 적용합니다">☁️ 웹사이트에 바로 반영</button>
+      <button type="button" class="btn btn-primary btn-sm" id="btnSaveAll">☁️ 서버에 바로 저장</button>
     </div>
   </div>
 </header>
 
 <main class="container">
   <div class="tip-banner">
-    💡 <strong>사용 팁:</strong> 여기서 수정 후 <strong>[💾 저장하기]</strong> 또는 <strong>[☁️ 웹사이트에 바로 반영]</strong>을 누르면
-    포스터 배경·헤더·명언·교육과정·PDF·반별 체크가 <strong>모든 학생 화면에 자동으로 반영</strong>됩니다!
-    (최초 1회 <strong>[☁️ 온라인 반영 &amp; 백업]</strong> 탭에서 온라인 반영 열쇠만 입력해 두세요.)
+    💡 <strong>사용 팁:</strong> 여기서 수정 후 <strong>[☁️ 서버에 바로 저장]</strong>을 누르면 브라우저에 임시 저장하지 않고
+    <strong>중앙 서버에 즉시 저장</strong>되어, <strong>구글 계정을 바꾸거나 교실 PC·학생 태블릿 어디서 열어도 바로 똑같이 반영</strong>됩니다!
   </div>
 
   <!-- 탭 버튼 -->
@@ -456,7 +454,8 @@
     <button type="button" class="tab-btn active" data-tab="poster">🎨 포스터 배경 &amp; 문구</button>
     <button type="button" class="tab-btn" data-tab="site">🏷️ 헤더 · 배너 · 명언</button>
     <button type="button" class="tab-btn" data-tab="curriculum">📚 학년 · 단원 · 차시</button>
-    <button type="button" class="tab-btn" data-tab="backup">☁️ 온라인 반영 &amp; 백업</button>
+    <button type="button" class="tab-btn" data-tab="plan">📋 교육과정 안내</button>
+    <button type="button" class="tab-btn" data-tab="backup">⚙️ 연결 설정 &amp; 백업</button>
   </nav>
 
   <!-- =========================================================
@@ -601,7 +600,35 @@
   </section>
 
   <!-- =========================================================
-       탭 4: 온라인 자동 반영 & 통합 백업
+       탭 4: 교육과정 안내 탭 편집
+       ========================================================= -->
+  <section class="tab-panel" id="panel-plan">
+    <div class="card">
+      <div class="card-head">
+        <h2>📋 「교육과정」 탭 기본 제목 &amp; 소개</h2>
+      </div>
+      <div class="field">
+        <label for="planTitleInput">교육과정 탭 제목</label>
+        <input type="text" id="planTitleInput" placeholder="예: 2027학년도 대영중학교 과학B 교육과정 안내">
+      </div>
+      <div class="field" style="margin-bottom:0;">
+        <label for="planSummaryInput">교육과정 소개 문구</label>
+        <textarea id="planSummaryInput" placeholder="연간 수업 운영 방향과 핵심 안내를 적어주세요."></textarea>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>🗂️ 교육과정 · 평가 안내 카드</h2>
+        <button type="button" class="btn btn-yellow btn-sm" id="btnAddPlanItem">+ 안내 카드 추가</button>
+      </div>
+      <p class="card-desc">수업 운영, 지필/수행 평가 비율, 준비물 등 학생과 학부모가 한눈에 볼 안내 카드를 자유롭게 편집하세요.</p>
+      <div id="planItemsEditorList"></div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       탭 5: 온라인 자동 반영 & 통합 백업
        ========================================================= -->
   <section class="tab-panel" id="panel-backup">
     <div class="card" style="background:#FAF5FF;">
@@ -723,8 +750,9 @@
 
 <div class="toast" id="toast">저장되었습니다!</div>
 
-<!-- 공통 기본값 & PDF 저장소 & GitHub 직접 푸시 모듈 로드 -->
+<!-- 공통 기본값 & 중앙 클라우드 저장소 & PDF 저장소 모듈 로드 -->
 <script src="site-config.js"></script>
+<script src="cloud-store.js"></script>
 <script src="poster-bg.js"></script>
 <script src="pdf-storage.js"></script>
 <script src="github-sync.js"></script>
@@ -737,10 +765,11 @@
   const LIVE_SYNC_CONFIG_KEY = 'daeyoung_live_sync_config';
   const STUDENT_QUOTES_KEY = 'daeyoung_student_quotes';
 
-  // 편집 상태 객체
+  // 편집 상태 객체 (브라우저 캐시가 아닌 중앙 서버 데이터)
   let posterState = {};
   let siteState = {};
   let curriculumState = [];
+  let planState = window.DEFAULT_CURRICULUM_PLAN ? JSON.parse(JSON.stringify(window.DEFAULT_CURRICULUM_PLAN)) : { title: '', summary: '', items: [] };
 
   // 기본 교육과정 폴백 (file:// 에서 fetch 불가 시 대비)
   const FALLBACK_CURRICULUM = [
@@ -801,54 +830,51 @@
     setTimeout(() => pinInput.focus(), 80);
   }
 
-  // 데이터 로드
+  // 데이터 로드 (중앙 서버 우선 — 구글 계정/기기 무관 동일 상태)
   async function loadAllState() {
-    // 1) 포스터 설정
-    const savedPoster = localStorage.getItem(window.POSTER_CONFIG_STORAGE_KEY);
-    const defaultPoster = JSON.parse(JSON.stringify(window.DEFAULT_POSTER_CONFIG));
+    if (window.DaeyoungCloudStore) {
+      window.DaeyoungCloudStore.clearLegacyLocalCaches();
+    }
+
+    // 1) 정적 기본값 먼저 준비
+    posterState = JSON.parse(JSON.stringify(window.DEFAULT_POSTER_CONFIG));
+    siteState = JSON.parse(JSON.stringify(window.DEFAULT_SITE_CONFIG));
+    planState = window.DEFAULT_CURRICULUM_PLAN
+      ? JSON.parse(JSON.stringify(window.DEFAULT_CURRICULUM_PLAN))
+      : { title: '교육과정 안내', summary: '', items: [] };
+
     try {
-      posterState = savedPoster ? { ...defaultPoster, ...JSON.parse(savedPoster) } : defaultPoster;
-    } catch {
-      posterState = defaultPoster;
-    }
-    const savedMode = localStorage.getItem(POSTER_MODE_KEY);
-    if (savedMode) posterState.enabled = savedMode === 'on';
-
-    // 2) 사이트 전역 텍스트
-    siteState = window.loadSiteConfig();
-
-    // 3) 교육과정
-    const savedCurr = localStorage.getItem(CURRICULUM_KEY);
-    if (savedCurr) {
-      try {
-        curriculumState = JSON.parse(savedCurr);
-      } catch {
-        curriculumState = null;
-      }
-    }
-    if (!Array.isArray(curriculumState) || curriculumState.length === 0) {
-      try {
-        const res = await fetch('curriculum.json');
-        if (res.ok) {
-          curriculumState = await res.json();
-        } else {
-          throw new Error();
-        }
-      } catch {
-        curriculumState = JSON.parse(JSON.stringify(FALLBACK_CURRICULUM));
-      }
-    }
-
-    // 4) 교실 실시간 동기화 URL 로드 (로컬 설정 우선 → site-config.js 기본값 폴백)
-    try {
-      const syncCfg = JSON.parse(localStorage.getItem(LIVE_SYNC_CONFIG_KEY) || '{}');
-      const syncInput = document.getElementById('firebaseDbUrlInput');
-      const resolvedUrl = (syncCfg.firebaseDbUrl || '').trim() || (siteState.firebaseDbUrl || '').trim();
-      if (syncInput) syncInput.value = resolvedUrl;
-      siteState.firebaseDbUrl = resolvedUrl;
+      const res = await fetch('curriculum.json', { cache: 'no-store' });
+      if (res.ok) curriculumState = await res.json();
     } catch {}
+    if (!Array.isArray(curriculumState) || curriculumState.length === 0) {
+      curriculumState = JSON.parse(JSON.stringify(FALLBACK_CURRICULUM));
+    }
 
-    // 5) GitHub 직접 푸시 설정 로드 (로컬 전용)
+    // 2) 중앙 서버(Firebase) 최신 데이터 덮어쓰기
+    if (window.DaeyoungCloudStore) {
+      const cloud = await window.DaeyoungCloudStore.loadAll();
+      if (cloud) {
+        if (cloud.posterConfig && typeof cloud.posterConfig === 'object') {
+          posterState = { ...posterState, ...cloud.posterConfig };
+        }
+        if (cloud.siteConfig && typeof cloud.siteConfig === 'object') {
+          siteState = { ...siteState, ...cloud.siteConfig };
+        }
+        if (Array.isArray(cloud.curriculumData) && cloud.curriculumData.length > 0) {
+          curriculumState = cloud.curriculumData;
+        }
+        if (cloud.curriculumPlan) {
+          planState = window.DaeyoungCloudStore.normalizeCurriculumPlan(cloud.curriculumPlan);
+        }
+      }
+    }
+
+    // 3) 실시간 동기화 URL 입력칸 반영
+    const syncInput = document.getElementById('firebaseDbUrlInput');
+    if (syncInput) syncInput.value = (siteState.firebaseDbUrl || '').trim();
+
+    // 4) 선택 기능: PDF 파일 업로드용 온라인 열쇠 로드
     if (window.DaeyoungGitHubSync) {
       const gh = window.DaeyoungGitHubSync.loadConfig();
       const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
@@ -868,6 +894,58 @@
     renderPosterPanel();
     renderSitePanel();
     renderCurriculumPanel();
+    renderPlanPanel();
+  }
+
+  function renderPlanPanel() {
+    const tEl = document.getElementById('planTitleInput');
+    const sEl = document.getElementById('planSummaryInput');
+    if (tEl) tEl.value = planState.title || '';
+    if (sEl) sEl.value = planState.summary || '';
+
+    const wrap = document.getElementById('planItemsEditorList');
+    if (!wrap) return;
+    wrap.innerHTML = '';
+    if (!Array.isArray(planState.items)) planState.items = [];
+
+    planState.items.forEach((item, idx) => {
+      const box = document.createElement('div');
+      box.className = 'item-box';
+      box.innerHTML = `
+        <div class="item-box-head">
+          <span class="item-tag">안내 카드 ${idx + 1}</span>
+          <button type="button" class="btn btn-danger btn-sm" data-del-plan="${idx}">삭제</button>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>분류 배지 (예: 수업 운영, 평가 계획)</label>
+            <input type="text" data-p-field="${idx}:badge" value="${escapeAttr(item.badge || '')}">
+          </div>
+          <div class="field">
+            <label>카드 제목</label>
+            <input type="text" data-p-field="${idx}:title" value="${escapeAttr(item.title || '')}">
+          </div>
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <label>상세 내용</label>
+          <textarea data-p-field="${idx}:body">${escapeAttr(item.body || '')}</textarea>
+        </div>
+      `;
+      wrap.appendChild(box);
+    });
+
+    wrap.querySelectorAll('[data-p-field]').forEach(el => {
+      el.addEventListener('input', () => {
+        const [idxStr, key] = el.dataset.pField.split(':');
+        planState.items[Number(idxStr)][key] = el.value;
+      });
+    });
+    wrap.querySelectorAll('[data-del-plan]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        planState.items.splice(Number(btn.dataset.delPlan), 1);
+        renderPlanPanel();
+      });
+    });
   }
 
   // =========================================================
@@ -1377,6 +1455,10 @@
     if (syncInput) {
       siteState.firebaseDbUrl = syncInput.value.trim().replace(/\/+$/, '');
     }
+    const planTitleEl = document.getElementById('planTitleInput');
+    const planSummaryEl = document.getElementById('planSummaryInput');
+    if (planTitleEl) planState.title = planTitleEl.value.trim();
+    if (planSummaryEl) planState.summary = planSummaryEl.value.trim();
   }
 
   function readGhFormConfig() {
@@ -1455,27 +1537,33 @@
     }
   }
 
-  function saveAllToStorage() {
+  async function saveAllToStorage() {
     collectFormValues();
-    localStorage.setItem(window.POSTER_CONFIG_STORAGE_KEY, JSON.stringify(posterState));
-    localStorage.setItem(POSTER_MODE_KEY, posterState.enabled ? 'on' : 'off');
-    localStorage.setItem(window.SITE_CONFIG_STORAGE_KEY, JSON.stringify(siteState));
-    localStorage.setItem(CURRICULUM_KEY, JSON.stringify(curriculumState));
-    const syncInput = document.getElementById('firebaseDbUrlInput');
-    if (syncInput) {
-      localStorage.setItem(LIVE_SYNC_CONFIG_KEY, JSON.stringify({
-        firebaseDbUrl: syncInput.value.trim()
-      }));
-    }
-    if (window.DaeyoungGitHubSync) {
-      const ghCfg = window.DaeyoungGitHubSync.saveConfig(readGhFormConfig());
-      if (ghCfg.autoPushOnSave && ghCfg.token) {
-        showToast('💾 저장 완료 · 웹사이트에 자동 반영 중...');
-        pushEditorChangesToGitHub(true);
-        return;
+    const saveBtn = document.getElementById('btnSaveAll');
+    if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = '⏳ 서버 저장 중...'; }
+    try {
+      if (!window.DaeyoungCloudStore) {
+        throw new Error('클라우드 저장 모듈이 로드되지 않았습니다.');
       }
+      const res = await window.DaeyoungCloudStore.saveMany({
+        posterConfig: posterState,
+        siteConfig: siteState,
+        curriculumData: curriculumState,
+        curriculumPlan: planState
+      });
+      showToast(`☁️ 서버에 바로 저장 완료! (${res.savedAt}) — 모든 계정·기기 즉시 반영`);
+      // 선택적으로 온라인 파일 보관 열쇠가 연결돼 있으면 백그라운드 파일 동기화도 함께 수행
+      if (window.DaeyoungGitHubSync) {
+        const ghCfg = window.DaeyoungGitHubSync.saveConfig(readGhFormConfig());
+        if (ghCfg.autoPushOnSave && ghCfg.token) {
+          pushEditorChangesToGitHub(true);
+        }
+      }
+    } catch (err) {
+      alert('❌ 서버 저장 실패: ' + err.message);
+    } finally {
+      if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = '☁️ 서버에 바로 저장'; }
     }
-    showToast('✅ 이 브라우저에 저장되었습니다!');
   }
 
   // 파일 다운로드 유틸
@@ -1556,6 +1644,16 @@
         ]
       });
       renderCurriculumPanel();
+    });
+
+    document.getElementById('btnAddPlanItem')?.addEventListener('click', () => {
+      if (!Array.isArray(planState.items)) planState.items = [];
+      planState.items.push({
+        badge: '새 항목',
+        title: '새 교육과정 안내 제목',
+        body: '내용을 입력한 뒤 상단 [☁️ 서버에 바로 저장]을 누르면 즉시 모든 화면에 반영됩니다.'
+      });
+      renderPlanPanel();
     });
 
     // 저장 버튼 & 웹사이트 바로 반영 버튼
@@ -1711,32 +1809,32 @@
       showToast('⬇️ curriculum.json 파일을 다운로드했습니다.');
     });
 
-    // 초기화 버튼들
-    document.getElementById('btnResetPoster').addEventListener('click', () => {
+    // 초기화 버튼들 (중앙 서버도 함께 기본값으로 저장)
+    document.getElementById('btnResetPoster').addEventListener('click', async () => {
       if (!confirm('포스터 배경 설정과 문구를 기본값으로 초기화할까요?')) return;
-      localStorage.removeItem(window.POSTER_CONFIG_STORAGE_KEY);
-      localStorage.removeItem(POSTER_MODE_KEY);
       posterState = JSON.parse(JSON.stringify(window.DEFAULT_POSTER_CONFIG));
       renderPosterPanel();
-      showToast('🔄 포스터 배경을 기본값으로 초기화했습니다.');
+      await saveAllToStorage();
     });
 
-    document.getElementById('btnResetSite').addEventListener('click', () => {
+    document.getElementById('btnResetSite').addEventListener('click', async () => {
       if (!confirm('헤더, 배너, 도장, 명언 텍스트를 기본값으로 초기화할까요?')) return;
-      localStorage.removeItem(window.SITE_CONFIG_STORAGE_KEY);
       siteState = JSON.parse(JSON.stringify(window.DEFAULT_SITE_CONFIG));
       renderSitePanel();
-      showToast('🔄 헤더·명언 텍스트를 기본값으로 초기화했습니다.');
+      await saveAllToStorage();
     });
 
-    document.getElementById('btnResetAll').addEventListener('click', () => {
+    document.getElementById('btnResetAll').addEventListener('click', async () => {
       if (!confirm('포스터 배경, 헤더/명언, 교육과정 데이터를 모두 기본값으로 초기화할까요?')) return;
-      localStorage.removeItem(window.POSTER_CONFIG_STORAGE_KEY);
-      localStorage.removeItem(POSTER_MODE_KEY);
-      localStorage.removeItem(window.SITE_CONFIG_STORAGE_KEY);
-      localStorage.removeItem(CURRICULUM_KEY);
-      loadAllState();
-      showToast('🔄 모든 설정을 기본값으로 초기화했습니다.');
+      posterState = JSON.parse(JSON.stringify(window.DEFAULT_POSTER_CONFIG));
+      siteState = JSON.parse(JSON.stringify(window.DEFAULT_SITE_CONFIG));
+      planState = JSON.parse(JSON.stringify(window.DEFAULT_CURRICULUM_PLAN));
+      try {
+        const res = await fetch('curriculum.default.json', { cache: 'no-store' });
+        if (res.ok) curriculumState = await res.json();
+      } catch {}
+      renderAllPanels();
+      await saveAllToStorage();
     });
   }
 

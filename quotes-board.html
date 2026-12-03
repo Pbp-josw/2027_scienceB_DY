@@ -404,6 +404,7 @@
 <div class="toast" id="toast">저장되었습니다!</div>
 
 <script src="site-config.js"></script>
+<script src="cloud-store.js"></script>
 <script src="github-sync.js"></script>
 <script>
   const TEACHER_PIN = '0905';
@@ -492,19 +493,33 @@
     } catch {}
   }
 
-  async function syncStudentQuotesFromFirebase() {
-    if (!firebaseDbUrl) return;
+  async function loadAllQuotesFromCloud() {
+    if (window.DaeyoungCloudStore) {
+      window.DaeyoungCloudStore.clearLegacyLocalCaches();
+      await window.DaeyoungCloudStore.loadSection('siteConfig');
+    }
+    studentQuotes = [];
+    // 1) 정적 기본 학생 명언 폴백
     try {
-      const res = await fetch(`${firebaseDbUrl}/studentQuotes.json`, { cache: 'no-store' });
+      const res = await fetch('student-quotes.json', { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
-        if (Array.isArray(data)) {
-          studentQuotes = mergeQuotesById(data, studentQuotes);
-          saveLocalStudentQuotes();
-          renderQuotesList();
-        }
+        if (Array.isArray(data)) studentQuotes = data;
       }
     } catch {}
+    // 2) 중앙 서버(Firebase) 최신 명언 우선 (구글 계정/기기 무관 100% 동일!)
+    if (firebaseDbUrl) {
+      try {
+        const res = await fetch(`${firebaseDbUrl}/studentQuotes.json`, { cache: 'no-store' });
+        if (res.ok) {
+          const live = await res.json();
+          if (Array.isArray(live)) {
+            studentQuotes = live;
+          }
+        }
+      } catch {}
+    }
+    renderQuotesList();
   }
 
   async function publishQuotesOnline(isAuto) {
@@ -536,14 +551,17 @@
   }
 
   async function pushStudentQuotesToFirebase() {
-    if (!firebaseDbUrl) return;
-    try {
-      await fetch(`${firebaseDbUrl}/studentQuotes.json`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(studentQuotes)
-      });
-    } catch {}
+    if (!firebaseDbUrl) {
+      throw new Error('서버 연결 주소가 설정되어 있지 않습니다.');
+    }
+    const res = await fetch(`${firebaseDbUrl}/studentQuotes.json`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(studentQuotes)
+    });
+    if (!res.ok) {
+      throw new Error(`서버 저장 실패 (오류 코드 ${res.status})`);
+    }
   }
 
   function getAllCombinedQuotes() {
@@ -656,11 +674,14 @@
         if (!confirm('이 학생 명언을 삭제할까요?')) return;
         const delId = btn.dataset.delId;
         studentQuotes = studentQuotes.filter(q => q.id !== delId);
-        saveLocalStudentQuotes();
-        await pushStudentQuotesToFirebase();
-        renderQuotesList();
-        showToast('🗑️ 명언을 삭제했습니다.');
-        await publishQuotesOnline(true);
+        try {
+          await pushStudentQuotesToFirebase();
+          renderQuotesList();
+          showToast('🗑️ 서버에서 명언을 삭제했습니다! (모든 기기 즉시 반영)');
+          await publishQuotesOnline(true);
+        } catch (err) {
+          alert('❌ 명언 삭제 실패: ' + err.message);
+        }
       });
     });
   }
@@ -690,14 +711,16 @@
     };
 
     studentQuotes.unshift(newEntry);
-    saveLocalStudentQuotes();
-    await pushStudentQuotesToFirebase();
-
-    qInput.value = '';
-    aInput.value = '';
-    renderQuotesList();
-    showToast('✅ 명언이 저장되었습니다! 메인 화면 배경 박스에도 반영됩니다.');
-    await publishQuotesOnline(true);
+    try {
+      await pushStudentQuotesToFirebase();
+      qInput.value = '';
+      aInput.value = '';
+      renderQuotesList();
+      showToast('☁️ 명언이 서버에 바로 저장되었습니다! (모든 화면 즉시 반영)');
+      await publishQuotesOnline(true);
+    } catch (err) {
+      alert('❌ 명언 저장 실패: ' + err.message);
+    }
   });
 
   // 필터 탭
@@ -746,12 +769,10 @@
 
   document.getElementById('btnPublishQuotes')?.addEventListener('click', () => publishQuotesOnline(false));
 
-  // 초기화
+  // 초기화 (중앙 서버 우선 로드)
   loadSyncUrl();
-  loadLocalStudentQuotes();
   updateTeacherButtonUI();
-  renderQuotesList();
-  loadPublishedStudentQuotes().then(() => syncStudentQuotesFromFirebase());
+  loadAllQuotesFromCloud();
 </script>
 </body>
 </html>
