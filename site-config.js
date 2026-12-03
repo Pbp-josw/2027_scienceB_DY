@@ -21,6 +21,8 @@ const DEFAULT_SITE_CONFIG = {
   defaultRoomCode: '7042',
   enterBtnText: '입장하기',
   enterAlertText: '2027 과학B 연구실에 입장했습니다! (닉네임: 빛의 속도)',
+  // 교실 다중 기기 실시간 동기화용 Firebase Realtime Database URL (여기에 입력 후 GitHub에 올리면 모든 학생 태블릿에 자동 적용됩니다)
+  firebaseDbUrl: 'https://scienceb-2027-default-rtdb.asia-southeast1.firebasedatabase.app',
   quotes: [
     { q: '자연이라는 위대한 책은 수학의 언어로 쓰여 있다.', a: '갈릴레오 갈릴레이' },
     { q: '내가 더 멀리 보았다면, 그것은 거인들의 어깨 위에 서 있었기 때문이다.', a: '아이작 뉴턴' },
@@ -43,10 +45,24 @@ window.loadSiteConfig = function loadSiteConfig() {
     return {
       ...fallback,
       ...parsed,
+      firebaseDbUrl: typeof parsed.firebaseDbUrl === 'string' && parsed.firebaseDbUrl.trim()
+        ? parsed.firebaseDbUrl.trim().replace(/\/+$/, '')
+        : (fallback.firebaseDbUrl || '').trim().replace(/\/+$/, ''),
       stamps: Array.isArray(parsed.stamps) && parsed.stamps.length > 0 ? parsed.stamps : fallback.stamps,
       quotes: Array.isArray(parsed.quotes) && parsed.quotes.length > 0 ? parsed.quotes : fallback.quotes
     };
   } catch (e) {
     return fallback;
   }
+};
+
+window.getFirebaseDbUrl = function getFirebaseDbUrl() {
+  try {
+    const syncCfg = JSON.parse(localStorage.getItem('daeyoung_live_sync_config') || '{}');
+    if (syncCfg && typeof syncCfg.firebaseDbUrl === 'string' && syncCfg.firebaseDbUrl.trim()) {
+      return syncCfg.firebaseDbUrl.trim().replace(/\/+$/, '');
+    }
+  } catch (e) {}
+  const cfg = window.loadSiteConfig ? window.loadSiteConfig() : DEFAULT_SITE_CONFIG;
+  return String((cfg && cfg.firebaseDbUrl) || DEFAULT_SITE_CONFIG.firebaseDbUrl || '').trim().replace(/\/+$/, '');
 };

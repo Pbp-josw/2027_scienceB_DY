@@ -28,6 +28,66 @@
     -webkit-print-color-adjust: exact;
   }
 
+  /* 상단 인터랙티브 학습지 컨트롤 바 (인쇄 시 자동 숨김) */
+  .sheet-toolbar {
+    width: 210mm;
+    max-width: 100%;
+    margin: 0 auto 14px;
+    background: #FFFFFF;
+    border: 3px solid var(--border-color);
+    border-radius: 12px;
+    box-shadow: 4px 4px 0px var(--border-color);
+    padding: 10px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .toolbar-left {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 800;
+  }
+  .blank-progress {
+    background: #0F0F0F;
+    color: #FFFFFF;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 900;
+  }
+  .toolbar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+  }
+  .sheet-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 12px;
+    font-size: 12.5px;
+    font-weight: 900;
+    font-family: var(--font-main);
+    border: 2px solid var(--border-color);
+    border-radius: 8px;
+    background: #FFFFFF;
+    color: var(--text-main);
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: 2px 2px 0px var(--border-color);
+    white-space: nowrap;
+  }
+  .sheet-btn:hover { transform: translateY(-1px); }
+  .sheet-btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0px var(--border-color); }
+  .sheet-btn.btn-toggle { background: #FEF08A; }
+  .sheet-btn.btn-print-teacher { background: #EEF2FF; color: #5200FF; }
+
   /* 표준 A4 규격 학습지 용지 */
   .worksheet-page {
     width: 210mm;
@@ -168,14 +228,24 @@
   /* 인터랙티브 빈칸 (화면에서는 클릭 시 정답 토글, 인쇄 시 밑줄) */
   .blank {
     display: inline-block;
-    min-width: 50px;
-    border-bottom: 1px solid var(--border-color);
+    min-width: 54px;
+    border-bottom: 1.5px solid var(--border-color);
     text-align: center;
     font-weight: 800;
-    color: #2563EB;
+    color: transparent;
+    background: #FEF9C3;
+    border-radius: 3px 3px 0 0;
     cursor: pointer;
     user-select: none;
-    padding: 0 4px;
+    padding: 0 5px;
+    transition: background-color 0.15s, color 0.15s;
+  }
+  .blank:hover {
+    background: #FDE047;
+  }
+  .blank.is-revealed {
+    color: #2563EB;
+    background: #EFF6FF;
   }
 
   /* 인포그래픽 / 모식도 비교 프레임 */
@@ -269,6 +339,9 @@
 
   /* 인쇄 전용 규칙 */
   @media print {
+    .sheet-toolbar {
+      display: none !important;
+    }
     body {
       background: none;
       padding: 0;
@@ -286,16 +359,33 @@
     .sheet-grid {
       grid-template-columns: 1fr 1fr;
     }
-    .blank {
+    .blank,
+    .blank.is-revealed {
+      background: transparent !important;
       color: transparent !important; /* 학생용 출력 시 빈칸으로 숨김 */
     }
-    body.show-answers .blank {
+    body.show-answers .blank,
+    body.show-answers .blank.is-revealed {
       color: #000000 !important; /* 교사용 정답본 출력 시 표시 */
     }
   }
 </style>
 </head>
 <body>
+
+<!-- 화면용 학습지 컨트롤 바 (인쇄 시 자동 숨김) -->
+<div class="sheet-toolbar">
+  <div class="toolbar-left">
+    <span class="blank-progress" id="blankProgress">확인한 빈칸 0 / 0</span>
+    <span style="color:#475569; font-size:12.5px;">노란 빈칸을 클릭하면 정답이 열립니다</span>
+  </div>
+  <div class="toolbar-actions">
+    <button type="button" class="sheet-btn btn-toggle" id="btnToggleAllBlanks">👀 정답 모두 보기</button>
+    <button type="button" class="sheet-btn" id="btnPrintStudent">🖨️ 학생용 인쇄 (빈칸)</button>
+    <button type="button" class="sheet-btn btn-print-teacher" id="btnPrintTeacher">🖨️ 교사용 인쇄 (정답)</button>
+    <a href="index.html" class="sheet-btn">🏠 허브로</a>
+  </div>
+</div>
 
 <div class="worksheet-page">
   <!-- 헤더 -->
@@ -437,6 +527,58 @@
     </div>
   </main>
 </div>
+
+<script>
+  const blanks = Array.from(document.querySelectorAll('.blank'));
+  const progressEl = document.getElementById('blankProgress');
+  const toggleAllBtn = document.getElementById('btnToggleAllBlanks');
+
+  function updateBlankUI() {
+    const revealedCount = blanks.filter(b => b.classList.contains('is-revealed')).length;
+    progressEl.textContent = `확인한 빈칸 ${revealedCount} / ${blanks.length}`;
+    const allOpen = blanks.length > 0 && revealedCount === blanks.length;
+    toggleAllBtn.textContent = allOpen ? '🙈 빈칸 모두 가리기' : '👀 정답 모두 보기';
+  }
+
+  blanks.forEach(blank => {
+    blank.setAttribute('role', 'button');
+    blank.setAttribute('tabindex', '0');
+    blank.title = '클릭하여 정답 확인/숨기기';
+    const toggle = () => {
+      blank.classList.toggle('is-revealed');
+      updateBlankUI();
+    };
+    blank.addEventListener('click', toggle);
+    blank.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        toggle();
+      }
+    });
+  });
+
+  toggleAllBtn.addEventListener('click', () => {
+    const allOpen = blanks.every(b => b.classList.contains('is-revealed'));
+    blanks.forEach(b => b.classList.toggle('is-revealed', !allOpen));
+    updateBlankUI();
+  });
+
+  document.getElementById('btnPrintStudent').addEventListener('click', () => {
+    document.body.classList.remove('show-answers');
+    window.print();
+  });
+
+  document.getElementById('btnPrintTeacher').addEventListener('click', () => {
+    document.body.classList.add('show-answers');
+    window.print();
+  });
+
+  window.addEventListener('afterprint', () => {
+    document.body.classList.remove('show-answers');
+  });
+
+  updateBlankUI();
+</script>
 
 </body>
 </html>

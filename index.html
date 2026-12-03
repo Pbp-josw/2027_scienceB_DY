@@ -575,11 +575,27 @@
     }
   });
 
+  async function syncStudentQuotesFromFirebase() {
+    const dbUrl = window.getFirebaseDbUrl ? window.getFirebaseDbUrl() : '';
+    if (!dbUrl) return;
+    try {
+      const res = await fetch(`${dbUrl}/studentQuotes.json`);
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          localStorage.setItem(STUDENT_QUOTES_KEY, JSON.stringify(data));
+          renderActiveQuote();
+        }
+      }
+    } catch {}
+  }
+
   applySiteConfig();
   renderActiveQuote();
   updateQuoteBarUI();
   loadCurriculum();
   setupAllMagnifiers();
+  syncStudentQuotesFromFirebase();
 </script>
 
 <!-- [네오 브루탈리즘 타이포그래피 포스터 배경 모듈] 원복 시 아래 1줄만 주석 처리 -->

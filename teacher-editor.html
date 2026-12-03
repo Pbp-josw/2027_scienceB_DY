@@ -608,11 +608,16 @@
       </div>
       <p class="card-desc">
         비워두어도 같은 PC/브라우저 탭 간에는 즉시 교사 페이지 넘김이 동기화됩니다.
-        교실의 <strong>학생 30대 태블릿/크롬북을 실시간으로 원격 동기화</strong>하려면 무료 Firebase Realtime Database 주소 1줄만 입력하세요.
+        교실의 <strong>학생 30대 태블릿/크롬북을 실시간으로 원격 동기화</strong>하려면 무료 Firebase Realtime Database 주소 1줄을 입력한 뒤,
+        아래 <strong>[site-config.js 다운로드]</strong>로 GitHub에 반영하면 모든 학생 태블릿에 자동 연결됩니다.
       </p>
       <div class="field" style="margin-bottom:0;">
         <label for="firebaseDbUrlInput">Firebase Realtime Database URL (선택 입력)</label>
-        <input type="text" id="firebaseDbUrlInput" placeholder="예: https://my-science-lab-default-rtdb.asia-southeast1.firebasedatabase.app">
+        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+          <input type="text" id="firebaseDbUrlInput" style="flex:1 1 280px;" placeholder="예: https://my-science-lab-default-rtdb.asia-southeast1.firebasedatabase.app">
+          <button type="button" class="btn btn-purple btn-sm" id="btnTestFirebase">🔌 연결 테스트</button>
+        </div>
+        <div id="firebaseTestStatus" style="font-size:12.5px; font-weight:800; color:#475569; margin-top:4px;"></div>
       </div>
     </div>
 
@@ -775,11 +780,13 @@
       }
     }
 
-    // 4) 교실 실시간 동기화 URL 로드
+    // 4) 교실 실시간 동기화 URL 로드 (로컬 설정 우선 → site-config.js 기본값 폴백)
     try {
       const syncCfg = JSON.parse(localStorage.getItem(LIVE_SYNC_CONFIG_KEY) || '{}');
       const syncInput = document.getElementById('firebaseDbUrlInput');
-      if (syncInput) syncInput.value = syncCfg.firebaseDbUrl || '';
+      const resolvedUrl = (syncCfg.firebaseDbUrl || '').trim() || (siteState.firebaseDbUrl || '').trim();
+      if (syncInput) syncInput.value = resolvedUrl;
+      siteState.firebaseDbUrl = resolvedUrl;
     } catch {}
 
     renderAllPanels();
@@ -1288,6 +1295,10 @@
     siteState.defaultRoomCode = document.getElementById('siteRoomCode').value.trim();
     siteState.enterBtnText = document.getElementById('siteEnterBtn').value.trim();
     siteState.enterAlertText = document.getElementById('siteEnterAlert').value.trim();
+    const syncInput = document.getElementById('firebaseDbUrlInput');
+    if (syncInput) {
+      siteState.firebaseDbUrl = syncInput.value.trim().replace(/\/+$/, '');
+    }
   }
 
   function saveAllToStorage() {
@@ -1388,6 +1399,46 @@
     // 저장 버튼
     document.getElementById('btnSaveAll').addEventListener('click', saveAllToStorage);
 
+    // Firebase 연결 테스트 버튼
+    const btnTestFirebase = document.getElementById('btnTestFirebase');
+    if (btnTestFirebase) {
+      btnTestFirebase.addEventListener('click', async () => {
+        const inputEl = document.getElementById('firebaseDbUrlInput');
+        const statusEl = document.getElementById('firebaseTestStatus');
+        const rawUrl = (inputEl ? inputEl.value : '').trim().replace(/\/+$/, '');
+        if (!rawUrl) {
+          statusEl.style.color = '#E11D48';
+          statusEl.textContent = '⚠️ 먼저 Firebase Realtime Database URL을 입력해 주세요.';
+          return;
+        }
+        if (!/^https:\/\/.+/.test(rawUrl)) {
+          statusEl.style.color = '#E11D48';
+          statusEl.textContent = '⚠️ 주소는 https:// 로 시작해야 합니다.';
+          return;
+        }
+        statusEl.style.color = '#5200FF';
+        statusEl.textContent = '⏳ Firebase 서버에 연결 확인 중...';
+        try {
+          const pingPayload = { ok: true, checkedAt: new Date().toISOString() };
+          const putRes = await fetch(`${rawUrl}/_connectionTest.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(pingPayload)
+          });
+          if (!putRes.ok) {
+            throw new Error(`HTTP ${putRes.status} (Firebase 규칙에서 읽기/쓰기 권한을 확인해 주세요)`);
+          }
+          const getRes = await fetch(`${rawUrl}/_connectionTest.json`);
+          if (!getRes.ok) throw new Error(`읽기 실패 HTTP ${getRes.status}`);
+          statusEl.style.color = '#059669';
+          statusEl.textContent = '✅ 연결 성공! 교실 태블릿 실시간 동기화가 정상 작동합니다. 상단 [💾 저장하기]를 눌러 반영하세요.';
+        } catch (err) {
+          statusEl.style.color = '#E11D48';
+          statusEl.textContent = `❌ 연결 실패: ${err.message}`;
+        }
+      });
+    }
+
     // 통합 백업 내보내기
     document.getElementById('btnExportBundle').addEventListener('click', () => {
       collectFormValues();
@@ -1456,7 +1507,7 @@
 
     document.getElementById('btnDownloadSiteJs').addEventListener('click', () => {
       collectFormValues();
-      const output = `/**\n * 대영중학교 과학B — 사이트 전역 텍스트 기본 설정\n * (teacher-editor.html에서 내보낸 설정)\n */\n\nconst DEFAULT_SITE_CONFIG = ${JSON.stringify(siteState, null, 2)};\n\nwindow.DEFAULT_SITE_CONFIG = DEFAULT_SITE_CONFIG;\nwindow.SITE_CONFIG_STORAGE_KEY = 'daeyoung_site_config';\n\nwindow.loadSiteConfig = function loadSiteConfig() {\n  const saved = localStorage.getItem(window.SITE_CONFIG_STORAGE_KEY);\n  const fallback = JSON.parse(JSON.stringify(DEFAULT_SITE_CONFIG));\n  if (!saved) return fallback;\n  try {\n    const parsed = JSON.parse(saved);\n    return {\n      ...fallback,\n      ...parsed,\n      stamps: Array.isArray(parsed.stamps) && parsed.stamps.length > 0 ? parsed.stamps : fallback.stamps,\n      quotes: Array.isArray(parsed.quotes) && parsed.quotes.length > 0 ? parsed.quotes : fallback.quotes\n    };\n  } catch (e) {\n    return fallback;\n  }\n};\n`;
+      const output = `/**\n * 대영중학교 과학B — 사이트 전역 텍스트 기본 설정\n * (teacher-editor.html에서 내보낸 설정)\n */\n\nconst DEFAULT_SITE_CONFIG = ${JSON.stringify(siteState, null, 2)};\n\nwindow.DEFAULT_SITE_CONFIG = DEFAULT_SITE_CONFIG;\nwindow.SITE_CONFIG_STORAGE_KEY = 'daeyoung_site_config';\n\nwindow.loadSiteConfig = function loadSiteConfig() {\n  const saved = localStorage.getItem(window.SITE_CONFIG_STORAGE_KEY);\n  const fallback = JSON.parse(JSON.stringify(DEFAULT_SITE_CONFIG));\n  if (!saved) return fallback;\n  try {\n    const parsed = JSON.parse(saved);\n    return {\n      ...fallback,\n      ...parsed,\n      firebaseDbUrl: typeof parsed.firebaseDbUrl === 'string' && parsed.firebaseDbUrl.trim()\n        ? parsed.firebaseDbUrl.trim().replace(/\\/+$/, '')\n        : (fallback.firebaseDbUrl || '').trim().replace(/\\/+$/, ''),\n      stamps: Array.isArray(parsed.stamps) && parsed.stamps.length > 0 ? parsed.stamps : fallback.stamps,\n      quotes: Array.isArray(parsed.quotes) && parsed.quotes.length > 0 ? parsed.quotes : fallback.quotes\n    };\n  } catch (e) {\n    return fallback;\n  }\n};\n\nwindow.getFirebaseDbUrl = function getFirebaseDbUrl() {\n  try {\n    const syncCfg = JSON.parse(localStorage.getItem('daeyoung_live_sync_config') || '{}');\n    if (syncCfg && typeof syncCfg.firebaseDbUrl === 'string' && syncCfg.firebaseDbUrl.trim()) {\n      return syncCfg.firebaseDbUrl.trim().replace(/\\/+$/, '');\n    }\n  } catch (e) {}\n  const cfg = window.loadSiteConfig ? window.loadSiteConfig() : DEFAULT_SITE_CONFIG;\n  return String((cfg && cfg.firebaseDbUrl) || DEFAULT_SITE_CONFIG.firebaseDbUrl || '').trim().replace(/\\/+$/, '');\n};\n`;
       downloadTextFile('site-config.js', output, 'application/javascript;charset=utf-8');
       showToast('⬇️ site-config.js 파일을 다운로드했습니다.');
     });

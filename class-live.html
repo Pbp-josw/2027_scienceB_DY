@@ -604,6 +604,7 @@
   </div>
 </div>
 
+<script src="site-config.js"></script>
 <script>
   const TEACHER_PIN = '0905';
   const CURRICULUM_KEY = 'daeyoung_curriculum_data';
@@ -662,6 +663,10 @@
   let firebaseDbUrl = '';
 
   function loadSyncConfig() {
+    if (window.getFirebaseDbUrl) {
+      firebaseDbUrl = window.getFirebaseDbUrl();
+      return;
+    }
     try {
       const cfg = JSON.parse(localStorage.getItem(SYNC_CONFIG_KEY) || '{}');
       firebaseDbUrl = (cfg.firebaseDbUrl || '').trim().replace(/\/+$/, '');

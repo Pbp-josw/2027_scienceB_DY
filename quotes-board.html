@@ -437,6 +437,10 @@
   }
 
   function loadSyncUrl() {
+    if (window.getFirebaseDbUrl) {
+      firebaseDbUrl = window.getFirebaseDbUrl();
+      return;
+    }
     try {
       const cfg = JSON.parse(localStorage.getItem(LIVE_SYNC_CONFIG_KEY) || '{}');
       firebaseDbUrl = (cfg.firebaseDbUrl || '').trim().replace(/\/+$/, '');
