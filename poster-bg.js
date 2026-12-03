@@ -12,7 +12,8 @@ const DEFAULT_POSTER_CONFIG = {
   "ribbonItems": [
     "2027학년도 과학B",
     "대영중학교 3학년",
-    "관찰·탐색·측정·추론·예상"
+    "기본 탐구 기능",
+    "통합 탐구 기능"
   ],
   "tracks": [
     {
