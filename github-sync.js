@@ -71,34 +71,26 @@ window.DEFAULT_SITE_CONFIG = DEFAULT_SITE_CONFIG;
 window.SITE_CONFIG_STORAGE_KEY = 'daeyoung_site_config';
 
 window.loadSiteConfig = function loadSiteConfig() {
-  const saved = localStorage.getItem(window.SITE_CONFIG_STORAGE_KEY);
   const fallback = JSON.parse(JSON.stringify(DEFAULT_SITE_CONFIG));
-  if (!saved) return fallback;
-  try {
-    const parsed = JSON.parse(saved);
-    return {
-      ...fallback,
-      ...parsed,
-      firebaseDbUrl: typeof parsed.firebaseDbUrl === 'string' && parsed.firebaseDbUrl.trim()
-        ? parsed.firebaseDbUrl.trim().replace(/\\/+$/, '')
-        : (fallback.firebaseDbUrl || '').trim().replace(/\\/+$/, ''),
-      stamps: Array.isArray(parsed.stamps) && parsed.stamps.length > 0 ? parsed.stamps : fallback.stamps,
-      quotes: Array.isArray(parsed.quotes) && parsed.quotes.length > 0 ? parsed.quotes : fallback.quotes
-    };
-  } catch (e) {
-    return fallback;
-  }
+  const cloud = window.__CLOUD_SITE_CONFIG;
+  if (!cloud || typeof cloud !== 'object') return fallback;
+  return {
+    ...fallback,
+    ...cloud,
+    firebaseDbUrl: typeof cloud.firebaseDbUrl === 'string' && cloud.firebaseDbUrl.trim()
+      ? cloud.firebaseDbUrl.trim().replace(/\\/+$/, '')
+      : (fallback.firebaseDbUrl || '').trim().replace(/\\/+$/, ''),
+    stamps: Array.isArray(cloud.stamps) && cloud.stamps.length > 0 ? cloud.stamps : fallback.stamps,
+    quotes: Array.isArray(cloud.quotes) && cloud.quotes.length > 0 ? cloud.quotes : fallback.quotes
+  };
 };
 
 window.getFirebaseDbUrl = function getFirebaseDbUrl() {
-  try {
-    const syncCfg = JSON.parse(localStorage.getItem('daeyoung_live_sync_config') || '{}');
-    if (syncCfg && typeof syncCfg.firebaseDbUrl === 'string' && syncCfg.firebaseDbUrl.trim()) {
-      return syncCfg.firebaseDbUrl.trim().replace(/\\/+$/, '');
-    }
-  } catch (e) {}
-  const cfg = window.loadSiteConfig ? window.loadSiteConfig() : DEFAULT_SITE_CONFIG;
-  return String((cfg && cfg.firebaseDbUrl) || DEFAULT_SITE_CONFIG.firebaseDbUrl || '').trim().replace(/\\/+$/, '');
+  const cloud = window.__CLOUD_SITE_CONFIG;
+  if (cloud && typeof cloud.firebaseDbUrl === 'string' && cloud.firebaseDbUrl.trim()) {
+    return cloud.firebaseDbUrl.trim().replace(/\\/+$/, '');
+  }
+  return String(DEFAULT_SITE_CONFIG.firebaseDbUrl || '').trim().replace(/\\/+$/, '');
 };
 `;
   }
@@ -116,22 +108,16 @@ window.DEFAULT_POSTER_CONFIG = DEFAULT_POSTER_CONFIG;
 window.POSTER_CONFIG_STORAGE_KEY = 'daeyoung_poster_config';
 
 (function initPosterBackground() {
-  const MODE_STORAGE_KEY = 'daeyoung_poster_mode';
-  const CONFIG_STORAGE_KEY = window.POSTER_CONFIG_STORAGE_KEY;
-  function loadPosterConfig() {
-    const saved = localStorage.getItem(CONFIG_STORAGE_KEY);
-    if (!saved) return JSON.parse(JSON.stringify(DEFAULT_POSTER_CONFIG));
-    try {
-      const parsed = JSON.parse(saved);
-      return {
-        ...JSON.parse(JSON.stringify(DEFAULT_POSTER_CONFIG)),
-        ...parsed,
-        ribbonItems: Array.isArray(parsed.ribbonItems) && parsed.ribbonItems.length > 0 ? parsed.ribbonItems : DEFAULT_POSTER_CONFIG.ribbonItems,
-        tracks: Array.isArray(parsed.tracks) && parsed.tracks.length > 0 ? parsed.tracks : DEFAULT_POSTER_CONFIG.tracks
-      };
-    } catch (e) {
-      return JSON.parse(JSON.stringify(DEFAULT_POSTER_CONFIG));
-    }
+  let activePosterConfig = JSON.parse(JSON.stringify(DEFAULT_POSTER_CONFIG));
+  function mergePosterConfig(incoming) {
+    const base = JSON.parse(JSON.stringify(DEFAULT_POSTER_CONFIG));
+    if (!incoming || typeof incoming !== 'object') return base;
+    return {
+      ...base,
+      ...incoming,
+      ribbonItems: Array.isArray(incoming.ribbonItems) && incoming.ribbonItems.length > 0 ? incoming.ribbonItems : base.ribbonItems,
+      tracks: Array.isArray(incoming.tracks) && incoming.tracks.length > 0 ? incoming.tracks : base.tracks
+    };
   }
   function applyConfigVars(cfg) {
     const s = document.documentElement.style;
@@ -215,38 +201,44 @@ window.POSTER_CONFIG_STORAGE_KEY = 'daeyoung_poster_config';
     bg.appendChild(stage);
     document.body.prepend(bg);
   }
-  function applyPosterMode(isOn, persist) {
+  function applyPosterMode(isOn, persistToCloud) {
     document.body.classList.toggle('poster-mode', isOn);
+    activePosterConfig.enabled = isOn;
     const btn = document.getElementById('btnPosterToggle');
     if (btn) {
       btn.setAttribute('aria-pressed', isOn ? 'true' : 'false');
       btn.textContent = isOn ? '🎨 포스터 배경 ON' : '🎨 포스터 배경 OFF';
     }
-    if (persist) localStorage.setItem(MODE_STORAGE_KEY, isOn ? 'on' : 'off');
+    if (persistToCloud && document.body.classList.contains('is-teacher-mode') && window.DaeyoungCloudStore) {
+      window.DaeyoungCloudStore.saveSection('posterConfig', activePosterConfig).catch(() => {});
+    }
   }
-  function render() {
+  function renderPosterWithConfig(incoming) {
     if (document.body && document.body.dataset.posterConfigOnly === 'true') return;
-    const cfg = loadPosterConfig();
-    applyConfigVars(cfg);
-    buildBackgroundTracks(cfg);
-    buildTopRibbon(cfg);
-    const saved = localStorage.getItem(MODE_STORAGE_KEY);
-    applyPosterMode(saved ? saved === 'on' : (cfg.enabled !== false), false);
+    activePosterConfig = mergePosterConfig(incoming || window.__CLOUD_POSTER_CONFIG);
+    applyConfigVars(activePosterConfig);
+    buildBackgroundTracks(activePosterConfig);
+    buildTopRibbon(activePosterConfig);
+    applyPosterMode(activePosterConfig.enabled !== false, false);
   }
-  function bind() {
+  async function syncPosterFromCloud() {
+    if (document.body && document.body.dataset.posterConfigOnly === 'true') return;
+    if (!window.DaeyoungCloudStore) return;
+    const cloudPoster = await window.DaeyoungCloudStore.loadSection('posterConfig');
+    if (cloudPoster && typeof cloudPoster === 'object') renderPosterWithConfig(cloudPoster);
+  }
+  function bindToggleButton() {
     const btn = document.getElementById('btnPosterToggle');
     if (!btn || btn.dataset.posterBound) return;
     btn.dataset.posterBound = 'true';
     btn.addEventListener('click', () => applyPosterMode(!document.body.classList.contains('poster-mode'), true));
   }
-  window.refreshPosterBackground = render;
-  window.addEventListener('storage', (e) => {
-    if (e.key === CONFIG_STORAGE_KEY || e.key === MODE_STORAGE_KEY) render();
-  });
+  window.refreshPosterBackground = renderPosterWithConfig;
   function start() {
     if (document.body && document.body.dataset.posterConfigOnly === 'true') return;
-    render();
-    bind();
+    renderPosterWithConfig(window.__CLOUD_POSTER_CONFIG);
+    bindToggleButton();
+    syncPosterFromCloud();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();
