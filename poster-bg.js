@@ -7,7 +7,7 @@ const DEFAULT_POSTER_CONFIG = {
   "enabled": true,
   "opacity": 0.16,
   "strokeWidth": "3.5px",
-  "tiltDeg": -4,
+  "tiltDeg": 2,
   "baseSpeedSec": 40,
   "ribbonItems": [
     "2027학년도 과학B",
@@ -18,7 +18,7 @@ const DEFAULT_POSTER_CONFIG = {
   "tracks": [
     {
       "direction": "left",
-      "speedSec": 36,
+      "speedSec": 20,
       "accent": "#E8004F",
       "symbol": "化",
       "words": [
@@ -32,7 +32,7 @@ const DEFAULT_POSTER_CONFIG = {
     },
     {
       "direction": "right",
-      "speedSec": 42,
+      "speedSec": 39,
       "accent": "#FFB800",
       "symbol": "地",
       "words": [
@@ -60,7 +60,7 @@ const DEFAULT_POSTER_CONFIG = {
     },
     {
       "direction": "right",
-      "speedSec": 44,
+      "speedSec": 50,
       "accent": "#00C896",
       "symbol": "生",
       "words": [
