@@ -252,6 +252,141 @@
     touch-action: none;
     cursor: crosshair;
   }
+  .note-canvas.drawing-active.mode-stroke-eraser {
+    cursor: cell;
+  }
+  .note-canvas.drawing-active.mode-eraser {
+    cursor: grab;
+  }
+
+  /* 필기 저장 & 삼성 노트 내보내기 모달 */
+  .save-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(11, 11, 12, 0.72);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 10000;
+  }
+  .save-modal-overlay.open { display: flex; }
+  .save-modal-card {
+    background: #FFFFFF;
+    border: 3.5px solid var(--ink);
+    border-radius: 18px;
+    box-shadow: 8px 8px 0px var(--ink);
+    width: min(560px, 100%);
+    max-height: calc(100dvh - 32px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .save-modal-head {
+    background: var(--ink);
+    color: #FFFFFF;
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .save-modal-head h3 {
+    font-size: 16px;
+    font-weight: 900;
+  }
+  .save-modal-body {
+    padding: 16px 18px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .save-section {
+    background: #F8FAFC;
+    border: 2px solid var(--ink);
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+  .save-section-title {
+    font-size: 13px;
+    font-weight: 900;
+    color: var(--ink);
+    margin-bottom: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .save-btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .save-page-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 185px;
+    overflow-y: auto;
+    margin: 8px 0 10px;
+    padding-right: 4px;
+  }
+  .save-page-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 10px;
+    background: #FFFFFF;
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+    user-select: none;
+  }
+  .save-page-item input[type="checkbox"] {
+    width: 17px;
+    height: 17px;
+    accent-color: var(--physics);
+    flex-shrink: 0;
+  }
+  .save-page-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex: 1;
+  }
+  .save-page-badge {
+    font-size: 11px;
+    font-weight: 900;
+    padding: 2px 7px;
+    border-radius: 999px;
+    border: 1.5px solid var(--ink);
+    white-space: nowrap;
+  }
+  .save-page-badge.has-note { background: #DCFCE7; color: #166534; }
+  .save-page-badge.empty { background: #F1F5F9; color: #64748B; }
+  .save-status-msg {
+    font-size: 12.5px;
+    font-weight: 900;
+    color: var(--physics);
+    min-height: 18px;
+  }
+  .samsung-tip-box {
+    background: #FEF9C3;
+    border: 2px dashed var(--ink);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 12px;
+    font-weight: 800;
+    color: #334155;
+    line-height: 1.55;
+  }
 
   /* 개인 텍스트 메모장 드로어 */
   .memo-drawer {
@@ -528,12 +663,13 @@
     <button type="button" class="pen-chip" data-pen-size="2.5">얇게</button>
     <button type="button" class="pen-chip active" data-pen-size="4.5">보통</button>
     <button type="button" class="pen-chip" data-pen-size="9">굵게</button>
-    <button type="button" class="pen-chip" id="btnPenEraser">🧹 지우개</button>
+    <button type="button" class="pen-chip" id="btnStrokeEraser" title="펜으로 스친 획 전체를 한 번에 지웁니다">✂️ 획 지우개</button>
+    <button type="button" class="pen-chip" id="btnPenEraser" title="닿은 부분만 문질러 지웁니다">🧹 부분 지우개</button>
+    <button type="button" class="pen-chip" id="btnPenClear" title="현재 페이지의 필기를 모두 지웁니다">🗑️ 전체 지우개</button>
     <button type="button" class="pen-chip" id="btnSpenOnly" title="켜면 손바닥/손가락 터치를 무시하고 S펜으로만 필기합니다">🖊️ S펜 전용 OFF</button>
     <span class="pen-divider"></span>
     <button type="button" class="pen-chip" id="btnPenUndo">↩ 되돌리기</button>
-    <button type="button" class="pen-chip" id="btnPenClear">🗑️ 지우기</button>
-    <button type="button" class="btn btn-bio btn-sm" id="btnSaveNotePng">📸 필기 PNG 저장</button>
+    <button type="button" class="btn btn-bio btn-sm" id="btnOpenSaveModal">💾 필기 저장 / 삼성 노트</button>
   </div>
 
   <!-- 메인 스테이지 + 개인 필기 캔버스 + 메모장 + 교사 입장 명단 -->
@@ -590,6 +726,71 @@
       </span>
     </div>
   </footer>
+</div>
+
+<!-- 학생/교사 공용: 내 필기 저장 & 삼성 노트 공유 모달 -->
+<div class="save-modal-overlay" id="saveNotesModal">
+  <div class="save-modal-card">
+    <div class="save-modal-head">
+      <h3>💾 내 필기 저장 &amp; 삼성 노트 보내기</h3>
+      <button type="button" class="btn btn-sm" id="btnCloseSaveModal">✕</button>
+    </div>
+    <div class="save-modal-body">
+      <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; font-weight:900; cursor:pointer;">
+        <input type="checkbox" id="chkIncludeMemo" checked style="width:17px; height:17px; accent-color:#5200FF;">
+        <span>📝 페이지별 내 텍스트 메모도 아래에 함께 넣기</span>
+      </label>
+
+      <!-- 1. 이 페이지 & 전체 페이지 빠른 저장 -->
+      <div class="save-section">
+        <div class="save-section-title">
+          <span>⚡ 빠른 저장</span>
+          <span id="saveCurrentPageTag" style="font-size:11.5px; color:#5200FF;"></span>
+        </div>
+        <div class="save-btn-row">
+          <button type="button" class="btn btn-bio btn-sm" id="btnSaveCurrentPng">📸 이 페이지 필기 PNG 저장</button>
+          <button type="button" class="btn btn-yellow btn-sm" id="btnSaveAllPng">🖼️ 전체 페이지 PNG 저장</button>
+          <button type="button" class="btn btn-purple btn-sm" id="btnSaveAllPdf">📄 전체 페이지 PDF 저장</button>
+        </div>
+      </div>
+
+      <!-- 2. 페이지 지정 저장 -->
+      <div class="save-section">
+        <div class="save-section-title">
+          <span>📑 페이지 지정 저장</span>
+          <div style="display:flex; gap:5px; flex-wrap:wrap;">
+            <button type="button" class="pen-chip" id="btnSelectNotedPages" style="padding:3px 8px; font-size:11px;">필기 있는 페이지만</button>
+            <button type="button" class="pen-chip" id="btnSelectAllPages" style="padding:3px 8px; font-size:11px;">전체 선택</button>
+            <button type="button" class="pen-chip" id="btnClearSelectPages" style="padding:3px 8px; font-size:11px;">선택 해제</button>
+          </div>
+        </div>
+        <div class="save-page-list" id="savePageList"></div>
+        <div class="save-btn-row">
+          <button type="button" class="btn btn-sm" id="btnSaveSelectedPng">📸 지정 페이지 PNG 저장</button>
+          <button type="button" class="btn btn-purple btn-sm" id="btnSaveSelectedPdf">📄 지정 페이지 PDF 저장</button>
+        </div>
+      </div>
+
+      <!-- 3. 갤럭시 탭 삼성 노트 공유 -->
+      <div class="save-section" style="background:#EEF2FF;">
+        <div class="save-section-title">
+          <span>📱 삼성 노트로 바로 보내기 (갤럭시 탭 추천)</span>
+        </div>
+        <div class="save-btn-row">
+          <button type="button" class="btn btn-purple btn-sm" id="btnShareSamsungPdf">📱 지정 페이지 삼성 노트 공유 (PDF)</button>
+          <button type="button" class="btn btn-bio btn-sm" id="btnShareSamsungCurrentPng">🖼️ 이 페이지 삼성 노트 공유 (PNG)</button>
+        </div>
+      </div>
+
+      <div class="save-status-msg" id="saveModalStatus"></div>
+
+      <div class="samsung-tip-box">
+        <strong>💡 갤럭시 탭 → 삼성 노트 넣는 법</strong><br>
+        ① 위 <strong>[삼성 노트 공유]</strong> 버튼을 누르고 공유 목록에서 <strong>삼성 노트</strong>를 선택하면 바로 새 노트에 들어갑니다.<br>
+        ② 또는 <strong>[PDF 저장]</strong> 후 삼성 노트 앱의 <strong>PDF 불러오기</strong>를 누르면 여러 페이지가 한 권으로 깔끔하게 정리됩니다.
+      </div>
+    </div>
+  </div>
 </div>
 
 <!-- 교사 전용: 전자칠판용 대형 수업코드 모달 -->
@@ -819,10 +1020,17 @@
     }
   }
 
-  function getCurrentPageStorageId() {
-    const activePage = pages[liveState.pageIndex] || pages[0];
-    const url = liveState.customUrl || (activePage ? activePage.url : 'default');
+  function getPageStorageIdByIndex(idx) {
+    const safeIdx = Math.max(0, Math.min(pages.length - 1, idx));
+    const targetPage = pages[safeIdx] || pages[0];
+    const url = (safeIdx === liveState.pageIndex && liveState.customUrl)
+      ? liveState.customUrl
+      : (targetPage ? targetPage.url : 'default');
     return `${gradeId || roomCode || 'live'}::${url}`;
+  }
+
+  function getCurrentPageStorageId() {
+    return getPageStorageIdByIndex(liveState.pageIndex);
   }
 
   function renderCurrentPage() {
@@ -1054,13 +1262,63 @@
   const memoTextarea = document.getElementById('memoTextarea');
 
   let penEnabled = false;
-  let penMode = 'pen'; // 'pen' | 'highlighter' | 'eraser'
+  let penMode = 'pen'; // 'pen' | 'highlighter' | 'eraser' | 'stroke-eraser'
   let penColor = '#0B0B0C';
   let penSize = 4.5;
   let sPenOnly = false;
   let isDrawing = false;
   let currentStroke = null;
-  let strokes = []; // [{ mode, color, size, points: [{x, y, p}] }] (0~1 정규화 좌표로 리사이즈 대응!)
+  let strokeErasedInDrag = false;
+  let strokes = []; // [{ mode, color, size, points: [{x, y}] }] (0~1 정규화 좌표로 리사이즈 대응!)
+  let strokeHistory = []; // 되돌리기(Undo) 스냅샷 스택 (획 지우개/전체 지우개 포함 복원)
+
+  function pushUndoSnapshot() {
+    strokeHistory.push(JSON.parse(JSON.stringify(strokes)));
+    if (strokeHistory.length > 35) strokeHistory.shift();
+  }
+
+  function updateCanvasModeCursor() {
+    canvas.classList.toggle('mode-stroke-eraser', penMode === 'stroke-eraser');
+    canvas.classList.toggle('mode-eraser', penMode === 'eraser');
+  }
+
+  function renderStrokesToContext(targetCtx, strokeList, w, h, scaleRatio) {
+    const lwScale = scaleRatio || 1;
+    (strokeList || []).forEach(st => {
+      if (!st.points || st.points.length === 0) return;
+      targetCtx.save();
+      targetCtx.lineCap = 'round';
+      targetCtx.lineJoin = 'round';
+      if (st.mode === 'eraser') {
+        targetCtx.globalCompositeOperation = 'destination-out';
+        targetCtx.strokeStyle = 'rgba(0,0,0,1)';
+        targetCtx.lineWidth = st.size * 3.5 * lwScale;
+      } else if (st.mode === 'highlighter') {
+        targetCtx.globalCompositeOperation = 'source-over';
+        targetCtx.globalAlpha = 0.34;
+        targetCtx.strokeStyle = st.color;
+        targetCtx.lineWidth = st.size * 3.2 * lwScale;
+      } else {
+        targetCtx.globalCompositeOperation = 'source-over';
+        targetCtx.globalAlpha = 1;
+        targetCtx.strokeStyle = st.color;
+        targetCtx.lineWidth = st.size * lwScale;
+      }
+
+      targetCtx.beginPath();
+      const p0 = st.points[0];
+      targetCtx.moveTo(p0.x * w, p0.y * h);
+      for (let i = 1; i < st.points.length; i++) {
+        const pt = st.points[i];
+        targetCtx.lineTo(pt.x * w, pt.y * h);
+      }
+      if (st.points.length === 1) {
+        targetCtx.lineTo(p0.x * w + 0.1, p0.y * h + 0.1);
+      }
+      targetCtx.stroke();
+      targetCtx.restore();
+    });
+  }
 
   function resizeNoteCanvas() {
     const rect = stageWrap.getBoundingClientRect();
@@ -1075,41 +1333,60 @@
     const w = canvas.clientWidth || 1;
     const h = canvas.clientHeight || 1;
     ctx.clearRect(0, 0, w, h);
+    renderStrokesToContext(ctx, strokes, w, h, 1);
+  }
 
-    strokes.forEach(st => {
-      if (!st.points || st.points.length === 0) return;
-      ctx.save();
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      if (st.mode === 'eraser') {
-        ctx.globalCompositeOperation = 'destination-out';
-        ctx.strokeStyle = 'rgba(0,0,0,1)';
-        ctx.lineWidth = st.size * 3.5;
-      } else if (st.mode === 'highlighter') {
-        ctx.globalCompositeOperation = 'source-over';
-        ctx.globalAlpha = 0.34;
-        ctx.strokeStyle = st.color;
-        ctx.lineWidth = st.size * 3.2;
-      } else {
-        ctx.globalCompositeOperation = 'source-over';
-        ctx.globalAlpha = 1;
-        ctx.strokeStyle = st.color;
-        ctx.lineWidth = st.size;
-      }
+  // 점과 선분 사이 최단 거리 (획 지우개 충돌 판정용)
+  function pointToSegmentDist(px, py, ax, ay, bx, by) {
+    const dx = bx - ax;
+    const dy = by - ay;
+    const lenSq = dx * dx + dy * dy;
+    if (lenSq === 0) return Math.hypot(px - ax, py - ay);
+    const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lenSq));
+    return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+  }
 
-      ctx.beginPath();
-      const p0 = st.points[0];
-      ctx.moveTo(p0.x * w, p0.y * h);
-      for (let i = 1; i < st.points.length; i++) {
-        const pt = st.points[i];
-        ctx.lineTo(pt.x * w, pt.y * h);
+  function isStrokeHit(st, px, py, w, h, baseRadius) {
+    if (!st || !st.points || st.points.length === 0 || st.mode === 'eraser') return false;
+    const extra = st.mode === 'highlighter' ? st.size * 1.6 : st.size * 0.6;
+    const threshold = baseRadius + extra;
+    if (st.points.length === 1) {
+      return Math.hypot(px - st.points[0].x * w, py - st.points[0].y * h) <= threshold;
+    }
+    for (let i = 1; i < st.points.length; i++) {
+      const a = st.points[i - 1];
+      const b = st.points[i];
+      if (pointToSegmentDist(px, py, a.x * w, a.y * h, b.x * w, b.y * h) <= threshold) {
+        return true;
       }
-      if (st.points.length === 1) {
-        ctx.lineTo(p0.x * w + 0.1, p0.y * h + 0.1);
+    }
+    return false;
+  }
+
+  function eraseStrokesAt(px, py) {
+    const w = canvas.clientWidth || 1;
+    const h = canvas.clientHeight || 1;
+    const hitRadius = Math.max(14, penSize * 2.4);
+    const hitIndices = [];
+    for (let i = 0; i < strokes.length; i++) {
+      if (isStrokeHit(strokes[i], px, py, w, h, hitRadius)) {
+        hitIndices.push(i);
       }
-      ctx.stroke();
-      ctx.restore();
-    });
+    }
+    if (hitIndices.length === 0) return false;
+
+    if (!strokeErasedInDrag) {
+      pushUndoSnapshot();
+      strokeErasedInDrag = true;
+    }
+    const removeSet = new Set(hitIndices);
+    strokes = strokes.filter((_, idx) => !removeSet.has(idx));
+    // 눈에 보이는 필기 획이 모두 사라졌으면 남아있던 부분 지우개 기록도 함께 정리
+    if (!strokes.some(s => s.mode !== 'eraser')) {
+      strokes = [];
+    }
+    redrawAllStrokes();
+    return true;
   }
 
   function savePagePersonalNotes() {
@@ -1122,6 +1399,7 @@
 
   function loadPagePersonalNotes() {
     const key = getCurrentPageStorageId();
+    strokeHistory = [];
     try {
       const savedStrokes = JSON.parse(localStorage.getItem(`daeyoung_my_strokes_${key}`) || '[]');
       strokes = Array.isArray(savedStrokes) ? savedStrokes : [];
@@ -1143,9 +1421,20 @@
     canvas.setPointerCapture(e.pointerId);
 
     const rect = canvas.getBoundingClientRect();
-    const x = (e.clientX - rect.left) / (rect.width || 1);
-    const y = (e.clientY - rect.top) / (rect.height || 1);
+    const px = e.clientX - rect.left;
+    const py = e.clientY - rect.top;
 
+    if (penMode === 'stroke-eraser') {
+      isDrawing = true;
+      strokeErasedInDrag = false;
+      eraseStrokesAt(px, py);
+      return;
+    }
+
+    const x = px / (rect.width || 1);
+    const y = py / (rect.height || 1);
+
+    pushUndoSnapshot();
     isDrawing = true;
     currentStroke = {
       mode: penMode,
@@ -1158,13 +1447,22 @@
   });
 
   canvas.addEventListener('pointermove', (e) => {
-    if (!isDrawing || !currentStroke) return;
+    if (!isDrawing) return;
     if (sPenOnly && e.pointerType === 'touch') return;
     e.preventDefault();
 
     const rect = canvas.getBoundingClientRect();
-    const x = (e.clientX - rect.left) / (rect.width || 1);
-    const y = (e.clientY - rect.top) / (rect.height || 1);
+    const px = e.clientX - rect.left;
+    const py = e.clientY - rect.top;
+
+    if (penMode === 'stroke-eraser') {
+      eraseStrokesAt(px, py);
+      return;
+    }
+
+    if (!currentStroke) return;
+    const x = px / (rect.width || 1);
+    const y = py / (rect.height || 1);
     currentStroke.points.push({ x, y });
     redrawAllStrokes();
   });
@@ -1173,6 +1471,7 @@
     if (!isDrawing) return;
     isDrawing = false;
     currentStroke = null;
+    strokeErasedInDrag = false;
     savePagePersonalNotes();
   }
   canvas.addEventListener('pointerup', finishStroke);
@@ -1186,16 +1485,23 @@
     const btn = document.getElementById('btnTogglePen');
     btn.textContent = penEnabled ? '✏️ 내 필기 ON' : '✏️ 내 필기 OFF';
     btn.className = `btn ${penEnabled ? 'btn-bio' : 'btn-yellow'}`;
+    updateCanvasModeCursor();
     setTimeout(resizeNoteCanvas, 40);
   });
 
+  function clearActiveToolButtons() {
+    document.querySelectorAll('.pen-swatch').forEach(s => s.classList.remove('active'));
+    document.getElementById('btnPenEraser').classList.remove('active');
+    document.getElementById('btnStrokeEraser').classList.remove('active');
+  }
+
   document.querySelectorAll('.pen-swatch').forEach(sw => {
     sw.addEventListener('click', () => {
-      document.querySelectorAll('.pen-swatch').forEach(s => s.classList.remove('active'));
-      document.getElementById('btnPenEraser').classList.remove('active');
+      clearActiveToolButtons();
       sw.classList.add('active');
       penColor = sw.dataset.penColor;
       penMode = sw.dataset.penMode || 'pen';
+      updateCanvasModeCursor();
     });
   });
 
@@ -1207,10 +1513,18 @@
     });
   });
 
+  document.getElementById('btnStrokeEraser').addEventListener('click', () => {
+    penMode = 'stroke-eraser';
+    clearActiveToolButtons();
+    document.getElementById('btnStrokeEraser').classList.add('active');
+    updateCanvasModeCursor();
+  });
+
   document.getElementById('btnPenEraser').addEventListener('click', () => {
     penMode = 'eraser';
-    document.querySelectorAll('.pen-swatch').forEach(s => s.classList.remove('active'));
+    clearActiveToolButtons();
     document.getElementById('btnPenEraser').classList.add('active');
+    updateCanvasModeCursor();
   });
 
   document.getElementById('btnSpenOnly').addEventListener('click', () => {
@@ -1221,35 +1535,433 @@
   });
 
   document.getElementById('btnPenUndo').addEventListener('click', () => {
-    strokes.pop();
+    if (strokeHistory.length > 0) {
+      strokes = strokeHistory.pop();
+    } else if (strokes.length > 0) {
+      strokes.pop();
+    } else {
+      return;
+    }
     redrawAllStrokes();
     savePagePersonalNotes();
   });
 
   document.getElementById('btnPenClear').addEventListener('click', () => {
-    if (!confirm('현재 페이지의 내 필기를 모두 지울까요?')) return;
+    if (strokes.length === 0) return;
+    if (!confirm('현재 페이지의 내 필기를 전체 삭제할까요?\n(실수로 지웠다면 [↩ 되돌리기]로 바로 복구할 수 있습니다)')) return;
+    pushUndoSnapshot();
     strokes = [];
     redrawAllStrokes();
     savePagePersonalNotes();
   });
 
-  document.getElementById('btnSaveNotePng').addEventListener('click', () => {
-    // 흰 배경에 현재 필기를 합성해 PNG로 저장 (갤럭시 탭 갤러리/다운로드에 바로 보관!)
-    const exportCanvas = document.createElement('canvas');
-    exportCanvas.width = canvas.width;
-    exportCanvas.height = canvas.height;
-    const ectx = exportCanvas.getContext('2d');
-    ectx.fillStyle = '#FFFFFF';
-    ectx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
-    ectx.drawImage(canvas, 0, 0);
+  // =========================================================
+  // 페이지별 필기 저장 (이 페이지 / 지정 페이지 / 전체 페이지) & 삼성 노트 공유
+  // =========================================================
+  function getPageNotesData(idx) {
+    if (idx === liveState.pageIndex) {
+      return {
+        strokes: Array.isArray(strokes) ? strokes : [],
+        memo: memoTextarea.value || ''
+      };
+    }
+    const key = getPageStorageIdByIndex(idx);
+    let savedStrokes = [];
+    let savedMemo = '';
+    try {
+      const parsed = JSON.parse(localStorage.getItem(`daeyoung_my_strokes_${key}`) || '[]');
+      if (Array.isArray(parsed)) savedStrokes = parsed;
+    } catch {}
+    try {
+      savedMemo = localStorage.getItem(`daeyoung_my_memo_${key}`) || '';
+    } catch {}
+    return { strokes: savedStrokes, memo: savedMemo };
+  }
 
+  function sanitizeFilename(str) {
+    return String(str || '과학필기').replace(/[\\/:*?"<>|]+/g, '_').replace(/\s+/g, '_').slice(0, 48);
+  }
+
+  function wrapCanvasText(targetCtx, text, maxWidth) {
+    const lines = [];
+    const paragraphs = String(text || '').split(/\r?\n/);
+    paragraphs.forEach(p => {
+      if (!p) { lines.push(''); return; }
+      let cur = '';
+      for (const ch of p) {
+        if (targetCtx.measureText(cur + ch).width > maxWidth && cur.length > 0) {
+          lines.push(cur);
+          cur = ch;
+        } else {
+          cur += ch;
+        }
+      }
+      if (cur) lines.push(cur);
+    });
+    return lines;
+  }
+
+  function renderPageNotesCanvas(idx, includeMemo) {
+    const { strokes: pageStrokes, memo } = getPageNotesData(idx);
+    const pageInfo = pages[idx] || { title: `${idx + 1}페이지` };
+
+    const stageW = Math.max(1, canvas.clientWidth || 1200);
+    const stageH = Math.max(1, canvas.clientHeight || 760);
+    const outW = 1440;
+    const headerH = 66;
+    const drawH = Math.max(680, Math.min(1080, Math.round(outW * (stageH / stageW))));
+    const trimmedMemo = includeMemo ? String(memo || '').trim() : '';
+
+    // 메모 줄바꿈 사전 계산
+    const tempCanvas = document.createElement('canvas');
+    const tctx = tempCanvas.getContext('2d');
+    tctx.font = '700 22px "NanumSquareNeo", "Malgun Gothic", sans-serif';
+    const memoLines = trimmedMemo ? wrapCanvasText(tctx, trimmedMemo, outW - 96).slice(0, 12) : [];
+    const memoBoxH = memoLines.length > 0 ? (64 + memoLines.length * 32) : 0;
+    const outH = headerH + drawH + memoBoxH;
+
+    const outCanvas = document.createElement('canvas');
+    outCanvas.width = outW;
+    outCanvas.height = outH;
+    const ectx = outCanvas.getContext('2d');
+
+    // 1. 순백 종이 배경
+    ectx.fillStyle = '#FFFFFF';
+    ectx.fillRect(0, 0, outW, outH);
+
+    // 2. 상단 메타 헤더 바 (수업명 · 페이지 번호/제목)
+    ectx.fillStyle = '#F8FAFC';
+    ectx.fillRect(0, 0, outW, headerH);
+    ectx.strokeStyle = '#0B0B0C';
+    ectx.lineWidth = 3;
+    ectx.beginPath();
+    ectx.moveTo(0, headerH - 1.5);
+    ectx.lineTo(outW, headerH - 1.5);
+    ectx.stroke();
+
+    ectx.fillStyle = '#0B0B0C';
+    ectx.font = '900 24px "NanumSquareNeo", "Malgun Gothic", sans-serif';
+    ectx.textBaseline = 'middle';
+    const headerLeft = `${liveState.lessonTitle || '2027 과학B'}  |  ${idx + 1}페이지 · ${pageInfo.title || ''}`;
+    ectx.fillText(headerLeft.slice(0, 68), 28, headerH / 2);
+
+    const dateStr = new Date().toLocaleDateString('ko-KR');
+    ectx.fillStyle = '#475569';
+    ectx.font = '800 18px "NanumSquareNeo", "Malgun Gothic", sans-serif';
+    const dateW = ectx.measureText(dateStr).width;
+    ectx.fillText(dateStr, outW - dateW - 28, headerH / 2);
+
+    // 3. 투명 필기 레이어에 획을 먼저 그린 뒤 종이에 합성 (부분 지우개가 흰 배경을 지우지 않도록 보호)
+    const inkCanvas = document.createElement('canvas');
+    inkCanvas.width = outW;
+    inkCanvas.height = drawH;
+    const ictx = inkCanvas.getContext('2d');
+    const scaleRatio = outW / stageW;
+    renderStrokesToContext(ictx, pageStrokes, outW, drawH, scaleRatio);
+    ectx.drawImage(inkCanvas, 0, headerH);
+
+    // 4. 하단 텍스트 메모 영역 (메모가 있을 때만)
+    if (memoLines.length > 0) {
+      const topY = headerH + drawH;
+      ectx.fillStyle = '#FFFDF2';
+      ectx.fillRect(0, topY, outW, memoBoxH);
+      ectx.strokeStyle = '#0B0B0C';
+      ectx.lineWidth = 2.5;
+      ectx.beginPath();
+      ectx.moveTo(0, topY + 1);
+      ectx.lineTo(outW, topY + 1);
+      ectx.stroke();
+
+      ectx.fillStyle = '#5200FF';
+      ectx.font = '900 20px "NanumSquareNeo", "Malgun Gothic", sans-serif';
+      ectx.textBaseline = 'top';
+      ectx.fillText('📝 내 메모', 32, topY + 16);
+
+      ectx.fillStyle = '#0B0B0C';
+      ectx.font = '700 22px "NanumSquareNeo", "Malgun Gothic", sans-serif';
+      memoLines.forEach((line, li) => {
+        ectx.fillText(line, 32, topY + 50 + li * 32);
+      });
+    }
+
+    return outCanvas;
+  }
+
+  function canvasToBlob(targetCanvas, mime, quality) {
+    return new Promise((resolve) => {
+      targetCanvas.toBlob((blob) => resolve(blob), mime, quality);
+    });
+  }
+
+  function triggerBlobDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = exportCanvas.toDataURL('image/png');
-    a.download = `과학필기_${liveState.pageIndex + 1}페이지.png`;
+    a.href = url;
+    a.download = filename;
     document.body.appendChild(a);
     a.click();
     a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2500);
+  }
+
+  function dataUrlToUint8Array(dataUrl) {
+    const base64 = dataUrl.split(',')[1] || '';
+    const bin = atob(base64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+  }
+
+  // 순수 JS 멀티페이지 PDF 1.4 생성기 (외부 라이브러리 불필요 · 삼성 노트 PDF 불러오기 100% 호환)
+  function buildMultiPagePdfBlob(canvases) {
+    const encoder = new TextEncoder();
+    const parts = [];
+    const offsets = [0]; // obj 0 (free)
+    let bytePos = 0;
+
+    function pushBytes(u8) {
+      parts.push(u8);
+      bytePos += u8.length;
+    }
+    function pushText(str) {
+      pushBytes(encoder.encode(str));
+    }
+
+    pushText('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+
+    const pageCount = canvases.length;
+    const pageObjIds = [];
+    for (let i = 0; i < pageCount; i++) {
+      pageObjIds.push(3 + i * 3);
+    }
+
+    // Obj 1: Catalog
+    offsets[1] = bytePos;
+    pushText('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+
+    // Obj 2: Pages
+    offsets[2] = bytePos;
+    pushText(`2 0 obj\n<< /Type /Pages /Kids [${pageObjIds.map(id => `${id} 0 R`).join(' ')}] /Count ${pageCount} >>\nendobj\n`);
+
+    // 각 페이지: Page obj, Contents obj, Image XObject obj
+    for (let i = 0; i < pageCount; i++) {
+      const c = canvases[i];
+      const jpegBytes = dataUrlToUint8Array(c.toDataURL('image/jpeg', 0.92));
+      const pdfW = 842; // A4 가로 기준 포인트 폭
+      const pdfH = Math.round(pdfW * (c.height / Math.max(1, c.width)));
+
+      const pageId = 3 + i * 3;
+      const contentId = pageId + 1;
+      const imgId = pageId + 2;
+
+      offsets[pageId] = bytePos;
+      pushText(
+        `${pageId} 0 obj\n` +
+        `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pdfW} ${pdfH}] ` +
+        `/Resources << /XObject << /Im0 ${imgId} 0 R >> >> /Contents ${contentId} 0 R >>\n` +
+        `endobj\n`
+      );
+
+      const contentStream = `q\n${pdfW} 0 0 ${pdfH} 0 0 cm\n/Im0 Do\nQ\n`;
+      const contentBytes = encoder.encode(contentStream);
+      offsets[contentId] = bytePos;
+      pushText(`${contentId} 0 obj\n<< /Length ${contentBytes.length} >>\nstream\n`);
+      pushBytes(contentBytes);
+      pushText('\nendstream\nendobj\n');
+
+      offsets[imgId] = bytePos;
+      pushText(
+        `${imgId} 0 obj\n` +
+        `<< /Type /XObject /Subtype /Image /Width ${c.width} /Height ${c.height} ` +
+        `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} >>\n` +
+        `stream\n`
+      );
+      pushBytes(jpegBytes);
+      pushText('\nendstream\nendobj\n');
+    }
+
+    const totalObjs = 2 + pageCount * 3;
+    const xrefOffset = bytePos;
+    pushText(`xref\n0 ${totalObjs + 1}\n`);
+    pushText('0000000000 65535 f \n');
+    for (let id = 1; id <= totalObjs; id++) {
+      pushText(`${String(offsets[id]).padStart(10, '0')} 00000 n \n`);
+    }
+    pushText(`trailer\n<< /Size ${totalObjs + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`);
+
+    return new Blob(parts, { type: 'application/pdf' });
+  }
+
+  function setSaveStatus(msg, isError) {
+    const el = document.getElementById('saveModalStatus');
+    if (!el) return;
+    el.style.color = isError ? '#E11D48' : '#5200FF';
+    el.textContent = msg;
+  }
+
+  function getSelectedPageIndices() {
+    const checks = Array.from(document.querySelectorAll('#savePageList input[type="checkbox"]:checked'));
+    return checks.map(ch => Number(ch.value)).filter(n => !isNaN(n));
+  }
+
+  function renderSaveModalPageList() {
+    const listEl = document.getElementById('savePageList');
+    const tagEl = document.getElementById('saveCurrentPageTag');
+    if (tagEl) tagEl.textContent = `현재 ${liveState.pageIndex + 1} / ${pages.length}페이지`;
+    listEl.innerHTML = '';
+
+    const notedIndices = [];
+    pages.forEach((p, idx) => {
+      const { strokes: st, memo } = getPageNotesData(idx);
+      const visibleStrokes = st.filter(s => s.mode !== 'eraser').length;
+      const hasNote = visibleStrokes > 0 || Boolean(String(memo || '').trim());
+      if (hasNote) notedIndices.push(idx);
+    });
+
+    pages.forEach((p, idx) => {
+      const { strokes: st, memo } = getPageNotesData(idx);
+      const visibleStrokes = st.filter(s => s.mode !== 'eraser').length;
+      const hasMemo = Boolean(String(memo || '').trim());
+      const hasNote = visibleStrokes > 0 || hasMemo;
+      const defaultChecked = notedIndices.length > 0 ? hasNote : (idx === liveState.pageIndex);
+
+      const badgeText = hasNote
+        ? `${visibleStrokes > 0 ? `✏️ ${visibleStrokes}획` : ''}${visibleStrokes > 0 && hasMemo ? ' · ' : ''}${hasMemo ? '📝 메모' : ''}`
+        : '빈 페이지';
+
+      const row = document.createElement('label');
+      row.className = 'save-page-item';
+      row.innerHTML = `
+        <span class="save-page-label">
+          <input type="checkbox" value="${idx}" data-has-note="${hasNote ? '1' : '0'}" ${defaultChecked ? 'checked' : ''}>
+          <span>${idx + 1}페이지 · ${escapeHtml(p.title || '')}${idx === liveState.pageIndex ? ' (현재)' : ''}</span>
+        </span>
+        <span class="save-page-badge ${hasNote ? 'has-note' : 'empty'}">${badgeText}</span>
+      `;
+      listEl.appendChild(row);
+    });
+  }
+
+  async function savePagesAsPng(indices) {
+    if (!indices || indices.length === 0) {
+      setSaveStatus('⚠️ 저장할 페이지를 1개 이상 선택해 주세요.', true);
+      return;
+    }
+    const includeMemo = document.getElementById('chkIncludeMemo').checked;
+    const baseName = sanitizeFilename(liveState.lessonTitle || '과학필기');
+    setSaveStatus(`⏳ PNG 파일 ${indices.length}장 생성 중...`);
+
+    for (let i = 0; i < indices.length; i++) {
+      const idx = indices[i];
+      const outCanvas = renderPageNotesCanvas(idx, includeMemo);
+      const blob = await canvasToBlob(outCanvas, 'image/png');
+      if (blob) {
+        triggerBlobDownload(blob, `${baseName}_${idx + 1}페이지.png`);
+      }
+      if (indices.length > 1) {
+        await new Promise(r => setTimeout(r, 220));
+      }
+    }
+    setSaveStatus(`✅ PNG 저장 완료! (${indices.map(i => `${i + 1}p`).join(', ')})`);
+  }
+
+  async function savePagesAsPdf(indices, suffixLabel) {
+    if (!indices || indices.length === 0) {
+      setSaveStatus('⚠️ 저장할 페이지를 1개 이상 선택해 주세요.', true);
+      return;
+    }
+    const includeMemo = document.getElementById('chkIncludeMemo').checked;
+    const baseName = sanitizeFilename(liveState.lessonTitle || '과학필기');
+    setSaveStatus(`⏳ ${indices.length}페이지 PDF 생성 중...`);
+
+    const canvases = indices.map(idx => renderPageNotesCanvas(idx, includeMemo));
+    const pdfBlob = buildMultiPagePdfBlob(canvases);
+    const filename = `${baseName}_${suffixLabel || `${indices.length}페이지`}.pdf`;
+    triggerBlobDownload(pdfBlob, filename);
+    setSaveStatus(`✅ PDF 저장 완료! (${filename}) — 삼성 노트에서 [PDF 불러오기]로 바로 열 수 있어요.`);
+  }
+
+  async function shareToSamsungNotes(indices, format) {
+    if (!indices || indices.length === 0) {
+      setSaveStatus('⚠️ 공유할 페이지를 1개 이상 선택해 주세요.', true);
+      return;
+    }
+    const includeMemo = document.getElementById('chkIncludeMemo').checked;
+    const baseName = sanitizeFilename(liveState.lessonTitle || '과학필기');
+    setSaveStatus('⏳ 삼성 노트 공유 파일 준비 중...');
+
+    let file;
+    let fallbackBlob;
+    let filename;
+
+    if (format === 'png') {
+      const idx = indices[0];
+      const outCanvas = renderPageNotesCanvas(idx, includeMemo);
+      fallbackBlob = await canvasToBlob(outCanvas, 'image/png');
+      filename = `${baseName}_${idx + 1}페이지.png`;
+      file = new File([fallbackBlob], filename, { type: 'image/png' });
+    } else {
+      const canvases = indices.map(idx => renderPageNotesCanvas(idx, includeMemo));
+      fallbackBlob = buildMultiPagePdfBlob(canvases);
+      filename = `${baseName}_필기모음_${indices.length}p.pdf`;
+      file = new File([fallbackBlob], filename, { type: 'application/pdf' });
+    }
+
+    if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({
+          title: `${liveState.lessonTitle || '2027 과학B'} 필기`,
+          text: '삼성 노트에서 열어 필기를 보관하세요.',
+          files: [file]
+        });
+        setSaveStatus('✅ 공유 창을 열었습니다! 목록에서 [삼성 노트]를 선택해 저장하세요.');
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          setSaveStatus('공유를 취소했습니다.');
+          return;
+        }
+      }
+    }
+
+    // PC 등 Web Share 파일 공유 미지원 환경에서는 자동 다운로드 폴백
+    triggerBlobDownload(fallbackBlob, filename);
+    setSaveStatus(`📥 현재 브라우저에서는 공유 대신 '${filename}'로 자동 저장했습니다. (갤럭시 탭에서는 [삼성 노트]로 바로 공유됩니다!)`);
+  }
+
+  // 필기 저장 모달 열기/닫기 및 버튼 바인딩
+  document.getElementById('btnOpenSaveModal').addEventListener('click', () => {
+    savePagePersonalNotes();
+    renderSaveModalPageList();
+    setSaveStatus('');
+    document.getElementById('saveNotesModal').classList.add('open');
   });
+  document.getElementById('btnCloseSaveModal').addEventListener('click', () => {
+    document.getElementById('saveNotesModal').classList.remove('open');
+  });
+  document.getElementById('saveNotesModal').addEventListener('click', (e) => {
+    if (e.target.id === 'saveNotesModal') e.target.classList.remove('open');
+  });
+
+  document.getElementById('btnSelectNotedPages').addEventListener('click', () => {
+    document.querySelectorAll('#savePageList input[type="checkbox"]').forEach(ch => {
+      ch.checked = ch.dataset.hasNote === '1';
+    });
+  });
+  document.getElementById('btnSelectAllPages').addEventListener('click', () => {
+    document.querySelectorAll('#savePageList input[type="checkbox"]').forEach(ch => { ch.checked = true; });
+  });
+  document.getElementById('btnClearSelectPages').addEventListener('click', () => {
+    document.querySelectorAll('#savePageList input[type="checkbox"]').forEach(ch => { ch.checked = false; });
+  });
+
+  document.getElementById('btnSaveCurrentPng').addEventListener('click', () => savePagesAsPng([liveState.pageIndex]));
+  document.getElementById('btnSaveAllPng').addEventListener('click', () => savePagesAsPng(pages.map((_, i) => i)));
+  document.getElementById('btnSaveAllPdf').addEventListener('click', () => savePagesAsPdf(pages.map((_, i) => i), '전체페이지'));
+  document.getElementById('btnSaveSelectedPng').addEventListener('click', () => savePagesAsPng(getSelectedPageIndices()));
+  document.getElementById('btnSaveSelectedPdf').addEventListener('click', () => savePagesAsPdf(getSelectedPageIndices(), '지정페이지'));
+  document.getElementById('btnShareSamsungPdf').addEventListener('click', () => shareToSamsungNotes(getSelectedPageIndices(), 'pdf'));
+  document.getElementById('btnShareSamsungCurrentPng').addEventListener('click', () => shareToSamsungNotes([liveState.pageIndex], 'png'));
 
   // 개인 텍스트 메모장 이벤트
   document.getElementById('btnToggleMemo').addEventListener('click', () => {
