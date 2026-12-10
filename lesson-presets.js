@@ -58,7 +58,8 @@
           sliderB: { label: '산소(O) 원자 수 (개당 질량 1)', min: 1, max: 8, def: 3, unit: '개', mass: 1, color: '#2563EB' },
           ratioA: 1,
           ratioB: 1,
-          productName: '산화 구리(CuO)'
+          productName: '산화 구리(CuO)',
+          limitingLabel: '한계 반응물'
         },
         {
           type: 'blanks',
@@ -582,7 +583,8 @@
           sliderB: { label: '입력 변수 B (예: 조건 2)', min: 1, max: 10, def: 5, unit: '단위', mass: 2, color: '#00C896' },
           ratioA: 1,
           ratioB: 1,
-          productName: '융합 시스템 산출물'
+          productName: '융합 시스템 산출물',
+          limitingLabel: '시스템 제약(병목) 조건'
         },
         {
           type: 'cer',
@@ -604,11 +606,18 @@
 
   function buildSlidePagesForPreset(presetId) {
     const preset = getById(presetId);
-    return preset.slides.map((s, idx) => ({
-      title: `${idx + 1}. ${s.badge.replace(/^STEP\s*\d+[~\d]*\s*·\s*/i, '')} — ${s.title.slice(0, 26)}`,
-      url: `lesson-preset-viewer.html?preset=${preset.id}#${idx + 1}`,
-      internalSlide: idx
-    }));
+    return preset.slides.map((s, idx) => {
+      const cleanBadge = String(s.badge || '')
+        .replace(/^STEP\s*\d+[~\d]*\s*·\s*/i, '')
+        .replace(/\|/g, '·')
+        .trim();
+      const cleanTitle = String(s.title || '').replace(/\|/g, '·').trim().slice(0, 26);
+      return {
+        title: `${idx + 1}. ${cleanBadge} — ${cleanTitle}`,
+        url: `lesson-preset-viewer.html?preset=${preset.id}#${idx + 1}`,
+        internalSlide: idx
+      };
+    });
   }
 
   global.DaeyoungLessonPresets = {

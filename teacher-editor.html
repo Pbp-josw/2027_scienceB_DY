@@ -1419,9 +1419,9 @@
           .map(line => line.trim())
           .filter(Boolean)
           .map((line, idx) => {
-            const parts = line.split('|');
-            const title = parts.length > 1 ? parts[0].trim() : `페이지 ${idx + 1}`;
-            const url = (parts.length > 1 ? parts.slice(1).join('|') : parts[0]).trim();
+            const lastPipe = line.lastIndexOf('|');
+            const title = lastPipe > 0 ? line.slice(0, lastPipe).trim() : `페이지 ${idx + 1}`;
+            const url = (lastPipe > 0 ? line.slice(lastPipe + 1) : line).trim();
             const hashMatch = url.match(/#(\d+)$/);
             return {
               title,

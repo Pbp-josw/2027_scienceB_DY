@@ -487,6 +487,8 @@
     left: 12px;
     right: 12px;
     bottom: 12px;
+    z-index: 5;
+    pointer-events: none;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -764,6 +766,7 @@
         innerHtml += `
           <p class="slide-body">${esc(s.body)}</p>
           <div class="stage-3d-wrap" id="stage3dHost">
+            <div id="stage3dCanvasHost" style="position:absolute; inset:0; z-index:1;"></div>
             <div class="stage-3d-hud">
               <span id="hud3dPrompt">로딩 중...</span>
               <span id="hud3dStats">0 / ${(s.stages || []).length}</span>
@@ -825,8 +828,11 @@
         `).join('');
         innerHtml += `
           <p class="slide-body">${esc(s.body)}</p>
-          <div style="font-size:12.5px; font-weight:800; color:#5200FF; margin-bottom:8px;">💡 ${esc(s.exampleNote || '')} (아래 변인 칩을 누른 뒤 넣고 싶은 상자를 클릭하세요)</div>
-          <div class="panel-sub" style="margin-bottom:12px;" data-var-pool="${idx}">${chipsHtml}</div>
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+            <span style="font-size:12.5px; font-weight:800; color:#5200FF;">💡 ${esc(s.exampleNote || '')} (변인 칩 클릭 → 넣을 상자 클릭 · 되돌리려면 위 상자 클릭)</span>
+            <button type="button" class="btn btn-sm" data-var-reset="${idx}">🔄 변인 초기화</button>
+          </div>
+          <div class="panel-sub" style="margin-bottom:12px; cursor:pointer;" data-var-pool="${idx}">${chipsHtml}</div>
           <div class="grid-3">
             <div class="var-bucket" data-var-target="${idx}:ind" style="background:#EEF2FF; cursor:pointer;">
               <div style="font-size:13px; font-weight:900; color:#5200FF; margin-bottom:6px;">🎯 조작(독립) 변인<br><span style="font-size:11px; color:#475569;">다르게 변화시킬 조건 (1개)</span></div>
@@ -975,10 +981,11 @@
         const remB = b - made * s.ratioB;
         const prodMass = made * (s.ratioA * s.sliderA.mass + s.ratioB * s.sliderB.mass);
 
+        const limWord = esc(s.limitingLabel || '한계 반응물');
         sumEl.innerHTML =
           `생성량: <span style="color:#5200FF;">${esc(s.productName)} ${made}개 (총 ${prodMass})</span><br>` +
-          `남는 입자: A ${remA}개 · B ${remB}개` +
-          (remA === 0 && remB === 0 ? ' (딱 맞게 완전 반응!)' : (remA > 0 ? ' → B가 한계 반응물!' : ' → A가 한계 반응물!'));
+          `남는 요소: A ${remA}개 · B ${remB}개` +
+          (remA === 0 && remB === 0 ? ' (딱 맞게 완전 결합!)' : (remA > 0 ? ` → B가 ${limWord}!` : ` → A가 ${limWord}!`));
 
         prodEl.innerHTML = '';
         for (let i = 0; i < made; i++) {
@@ -1090,6 +1097,26 @@
         }
       });
     });
+    container.querySelectorAll('[data-var-pool]').forEach(pool => {
+      pool.addEventListener('click', () => {
+        if (!selectedVarChip) return;
+        selectedVarChip.classList.remove('active');
+        pool.appendChild(selectedVarChip);
+        selectedVarChip = null;
+      });
+    });
+    container.querySelectorAll('[data-var-reset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const sIdx = btn.dataset.varReset;
+        const pool = container.querySelector(`[data-var-pool="${sIdx}"]`);
+        if (!pool) return;
+        container.querySelectorAll(`[data-var-chip^="${sIdx}:"]`).forEach(ch => {
+          ch.classList.remove('active');
+          pool.appendChild(ch);
+        });
+        selectedVarChip = null;
+      });
+    });
 
     // 8) 확인 퀴즈
     container.querySelectorAll('[data-quiz]').forEach(btn => {
@@ -1128,14 +1155,15 @@
         }
       }
 
+      apply3dStage(0);
       window.Science3DEngine.loadThree().then(() => {
-        const host = document.getElementById('stage3dHost');
+        const host = document.getElementById('stage3dCanvasHost') || document.getElementById('stage3dHost');
         if (host) {
           threeSceneInstance = window.Science3DEngine.createScene(host, {});
-          apply3dStage(0);
+          apply3dStage(stIdx);
         }
       }).catch(() => {
-        if (hudPrompt) hudPrompt.textContent = '3D 엔진 로드 대기 (네트워크 연결 시 3D 시각화 자동 표시)';
+        if (hudPrompt) hudPrompt.textContent = `🎯 "${stages[stIdx]?.ko || ''}" (오프라인 모드 · 단계 버튼으로 전환 가능)`;
       });
 
       container.querySelectorAll('[data-3d-jump]').forEach(btn => {
@@ -1149,6 +1177,7 @@
         apply3dStage(stIdx + 1);
       });
       tInput?.addEventListener('keydown', (e) => {
+        if (e.isComposing || e.keyCode === 229) return;
         if (e.key === 'Enter') {
           const cur = stages[stIdx];
           if (tInput.value.trim() === cur.ko) {
@@ -1183,6 +1212,13 @@
 
     document.getElementById('btnPrevLocal')?.addEventListener('click', () => showSlide(current - 1));
     document.getElementById('btnNextLocal')?.addEventListener('click', () => showSlide(current + 1));
+    if (!isEmbedded) {
+      document.addEventListener('keydown', (e) => {
+        if (document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+        if (e.key === 'ArrowLeft') showSlide(current - 1);
+        if (e.key === 'ArrowRight') showSlide(current + 1);
+      });
+    }
 
     window.addEventListener('message', (e) => {
       const msg = e.data;
