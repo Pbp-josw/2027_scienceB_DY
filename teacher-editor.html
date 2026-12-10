@@ -436,6 +436,7 @@
       <h1>2027 과학B 전체 텍스트 편집기</h1>
     </div>
     <div class="topbar-actions">
+      <a href="lesson-preset-viewer.html" target="_blank" class="btn btn-yellow btn-sm">🧩 프리셋 10종 보기</a>
       <a href="teacher.html" class="btn btn-sm">👩‍🏫 교사 허브</a>
       <a href="index.html" target="_blank" class="btn btn-sm">👁️ 학생 화면 보기</a>
       <button type="button" class="btn btn-primary btn-sm" id="btnSaveAll">☁️ 서버에 바로 저장</button>
@@ -756,6 +757,7 @@
 <script src="poster-bg.js"></script>
 <script src="pdf-storage.js"></script>
 <script src="github-sync.js"></script>
+<script src="lesson-presets.js"></script>
 
 <script>
   const TEACHER_PIN = '0905';
@@ -1289,7 +1291,16 @@
                      data-l-field="${gIdx}:${uIdx}:${lIdx}:pdfUrl" value="${escapeAttr(lesson.pdfUrl || '')}">
             </div>
             <div class="field" style="margin-bottom:0;">
-              <label>🖥️ 수업 참여 HTML/웹사이트 페이지 목록 (한 줄에 <code>페이지이름 | 주소</code>)</label>
+              <label>
+                <span>🖥️ 수업 참여 HTML/웹사이트 페이지 목록 (한 줄에 <code>페이지이름 | 주소</code>)</span>
+                <span style="display:inline-flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                  <select data-l-preset-sel="${gIdx}:${uIdx}:${lIdx}" style="width:auto; padding:4px 8px; font-size:12px;">
+                    <option value="">🧩 수업 프리셋 10종 선택...</option>
+                    ${(window.DaeyoungLessonPresets ? window.DaeyoungLessonPresets.list : []).map(p => `<option value="${p.id}">${p.icon} ${escapeAttr(p.shortName)}</option>`).join('')}
+                  </select>
+                  <button type="button" class="btn btn-purple btn-sm" data-l-preset-apply="${gIdx}:${uIdx}:${lIdx}">프리셋 적용</button>
+                </span>
+              </label>
               <textarea style="min-height:84px;" data-l-slidepages="${gIdx}:${uIdx}:${lIdx}"
                         placeholder="예:&#10;1. 도입 | lesson-sample.html#1&#10;2. 시뮬레이션 | https://example.com">${escapeAttr(slidePagesLines)}</textarea>
             </div>
@@ -1372,6 +1383,27 @@
         renderCurriculumPanel();
       });
     });
+    wrap.querySelectorAll('[data-l-preset-apply]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (!window.DaeyoungLessonPresets) return;
+        const key = btn.dataset.lPresetApply;
+        const sel = wrap.querySelector(`[data-l-preset-sel="${key}"]`);
+        const presetId = sel ? sel.value : '';
+        if (!presetId) {
+          showToast('⚠️ 적용할 수업 프리셋(A~J)을 먼저 선택해 주세요.');
+          return;
+        }
+        const [gIdx, uIdx, lIdx] = key.split(':').map(Number);
+        const preset = window.DaeyoungLessonPresets.getById(presetId);
+        const builtPages = window.DaeyoungLessonPresets.buildSlidePagesForPreset(presetId);
+        const lesson = curriculumState[gIdx].units[uIdx].lessons[lIdx];
+        lesson.slidePages = builtPages;
+        lesson.slides = builtPages.length;
+        renderCurriculumPanel();
+        showToast(`🧩 [${preset.shortName}] 프리셋 적용 완료! 상단 [☁️ 서버에 바로 저장]을 누르면 즉시 반영됩니다.`);
+      });
+    });
+
     wrap.querySelectorAll('[data-l-field]').forEach(el => {
       el.addEventListener('input', () => {
         const [gIdx, uIdx, lIdx, field] = el.dataset.lField.split(':');

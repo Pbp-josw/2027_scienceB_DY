@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>수업 구조 프리셋 10종 · 2027 과학B</title>
+<link rel="stylesheet" href="https://hangeul.pstatic.net/hangeul_static/css/nanum-square-neo.css">
+<style>
+  :root {
+    --ink: #0B0B0C;
+    --bg: #F4F4F6;
+    --card: #FFFFFF;
+    --physics: #5200FF;
+    --chem: #E8004F;
+    --bio: #00C896;
+    --earth: #FFB800;
+    --font: 'NanumSquareNeo', 'NanumSquare', -apple-system, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    min-height: 100%;
+    font-family: var(--font);
+    background: var(--bg);
+    background-image: radial-gradient(rgba(11, 11, 12, 0.08) 1.2px, transparent 1.2px);
+    background-size: 20px 20px;
+    color: var(--ink);
+    overflow-x: auto;
+    overflow-y: auto;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 900;
+    font-family: var(--font);
+    border: 2.5px solid var(--ink);
+    border-radius: 9px;
+    background: #FFFFFF;
+    color: var(--ink);
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: 3px 3px 0px var(--ink);
+    transition: transform 0.08s;
+    white-space: nowrap;
+  }
+  .btn:hover { transform: translateY(-1px); }
+  .btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0px var(--ink); }
+  .btn-purple { background: var(--physics); color: #FFFFFF; }
+  .btn-bio { background: var(--bio); color: var(--ink); }
+  .btn-yellow { background: #FEF08A; color: var(--ink); }
+  .btn-sm { padding: 6px 11px; font-size: 12px; }
+
+  /* ==================== 갤러리 모드 ==================== */
+  .gallery-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--ink);
+    color: #FFFFFF;
+    border-bottom: 3px solid var(--ink);
+    padding: 12px 18px;
+  }
+  .gallery-topbar-inner {
+    max-width: 1120px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .gallery-container {
+    max-width: 1120px;
+    margin: 24px auto 60px;
+    padding: 0 18px;
+  }
+  .gallery-hero {
+    background: #FFFFFF;
+    border: 3.5px solid var(--ink);
+    border-radius: 16px;
+    box-shadow: 6px 6px 0px var(--ink);
+    padding: 22px 24px;
+    margin-bottom: 20px;
+  }
+  .gallery-hero h2 {
+    font-size: clamp(20px, 3vw, 26px);
+    font-weight: 900;
+    margin-bottom: 6px;
+  }
+  .gallery-hero p {
+    font-size: 14px;
+    font-weight: 700;
+    color: #475569;
+    line-height: 1.6;
+  }
+  .filter-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+  .filter-pill {
+    padding: 8px 16px;
+    font-size: 13.5px;
+    font-weight: 900;
+    font-family: var(--font);
+    border: 2.5px solid var(--ink);
+    border-radius: 999px;
+    background: #FFFFFF;
+    color: var(--ink);
+    cursor: pointer;
+    box-shadow: 2.5px 2.5px 0px var(--ink);
+  }
+  .filter-pill.active {
+    background: var(--ink);
+    color: #FFFFFF;
+  }
+  .preset-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+  .preset-card {
+    background: #FFFFFF;
+    border: 3px solid var(--ink);
+    border-radius: 16px;
+    box-shadow: 5px 5px 0px var(--ink);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .preset-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .preset-code-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 11px;
+    border-radius: 8px;
+    border: 2px solid var(--ink);
+    font-size: 12.5px;
+    font-weight: 900;
+    color: #FFFFFF;
+  }
+  .preset-cat-tag {
+    font-size: 11px;
+    font-weight: 900;
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 1.5px solid var(--ink);
+    background: #F8FAFC;
+  }
+  .preset-cat-tag.constructivist {
+    background: #FEF08A;
+  }
+  .preset-card h3 {
+    font-size: 18px;
+    font-weight: 900;
+    margin: 6px 0 4px;
+  }
+  .preset-theory {
+    font-size: 12px;
+    font-weight: 900;
+    color: var(--physics);
+    margin-bottom: 6px;
+  }
+  .preset-summary {
+    font-size: 13px;
+    font-weight: 700;
+    color: #334155;
+    line-height: 1.55;
+    word-break: keep-all;
+  }
+  .meta-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 8px;
+  }
+  .meta-chip {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 6px;
+    border: 1.5px solid var(--ink);
+    background: #F1F5F9;
+  }
+  .meta-chip.skill { background: #EEF2FF; color: #3730A3; }
+  .meta-chip.comp { background: #ECFDF5; color: #065F46; }
+  .meta-chip.char { background: #FFF7ED; color: #9A3412; }
+  .preset-flow-list {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #475569;
+    background: #F8FAFC;
+    border: 1.5px dashed #94A3B8;
+    border-radius: 8px;
+    padding: 8px 10px;
+    line-height: 1.5;
+  }
+
+  /* ==================== 슬라이드 플레이어 모드 ==================== */
+  .player-standalone-bar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--ink);
+    color: #FFFFFF;
+    padding: 10px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .slide-shell {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 18px 18px 34px;
+  }
+  .competency-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 12px;
+    background: #FFFFFF;
+    border: 2.5px solid var(--ink);
+    border-radius: 12px;
+    padding: 8px 12px;
+    box-shadow: 3px 3px 0px var(--ink);
+  }
+  .slide-card {
+    display: none;
+    background: #FFFFFF;
+    border: 3.5px solid var(--ink);
+    border-radius: 18px;
+    box-shadow: 7px 7px 0px var(--ink);
+    padding: 28px;
+  }
+  .slide-card.active { display: block; }
+  .slide-badge {
+    display: inline-block;
+    color: #FFFFFF;
+    font-size: 12.5px;
+    font-weight: 900;
+    padding: 5px 12px;
+    border-radius: 8px;
+    border: 2px solid var(--ink);
+    margin-bottom: 12px;
+  }
+  .slide-title {
+    font-size: clamp(20px, 3.2vw, 30px);
+    font-weight: 900;
+    line-height: 1.3;
+    margin-bottom: 12px;
+    word-break: keep-all;
+  }
+  .slide-body {
+    font-size: 15.5px;
+    font-weight: 700;
+    color: #334155;
+    line-height: 1.65;
+    margin-bottom: 16px;
+    word-break: keep-all;
+  }
+  .objective-box {
+    background: #FEF9C3;
+    border: 2.5px solid var(--ink);
+    border-radius: 11px;
+    padding: 12px 15px;
+    font-size: 14px;
+    font-weight: 900;
+    margin-bottom: 16px;
+  }
+  .input-box {
+    width: 100%;
+    padding: 11px 13px;
+    border: 2.5px solid var(--ink);
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 800;
+    font-family: var(--font);
+    background: #F8FAFC;
+    color: var(--ink);
+    resize: vertical;
+    min-height: 74px;
+    outline: none;
+  }
+  .input-box:focus { background: #FFFFFF; border-color: var(--physics); }
+
+  /* 빈칸 토글 */
+  .blank-line {
+    font-size: 16px;
+    font-weight: 800;
+    line-height: 2;
+    padding: 8px 12px;
+    background: #F8FAFC;
+    border: 2px solid #E2E8F0;
+    border-radius: 10px;
+    margin-bottom: 10px;
+  }
+  .blank-token {
+    display: inline-block;
+    min-width: 72px;
+    padding: 0 8px;
+    border-bottom: 2.5px solid var(--ink);
+    background: #FEF08A;
+    color: transparent;
+    border-radius: 4px 4px 0 0;
+    cursor: pointer;
+    user-select: none;
+    text-align: center;
+    transition: all 0.14s;
+  }
+  .blank-token.revealed {
+    background: #DBEAFE;
+    color: #1D4ED8;
+  }
+
+  /* 인터랙티브 모형 */
+  .model-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+  .panel-sub {
+    background: #F8FAFC;
+    border: 2.5px solid var(--ink);
+    border-radius: 12px;
+    padding: 14px;
+  }
+  .particle-stage {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-height: 82px;
+    align-items: center;
+    padding: 10px;
+    background: #FFFFFF;
+    border: 2px dashed #94A3B8;
+    border-radius: 10px;
+    margin-top: 8px;
+  }
+  .dot-atom {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 2.5px solid var(--ink);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 900;
+    color: #FFFFFF;
+  }
+  .molecule-pair {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 8px;
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    background: #FEF9C3;
+    gap: 3px;
+  }
+
+  /* 실험 데이터 표 + 자동 그래프 */
+  .lab-grid {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+  .lab-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .lab-table th, .lab-table td {
+    border: 2px solid var(--ink);
+    padding: 5px;
+    text-align: center;
+    font-weight: 900;
+  }
+  .lab-table th { background: #FEF08A; }
+  .lab-table input {
+    width: 76px;
+    text-align: center;
+    border: 1.5px solid #94A3B8;
+    border-radius: 6px;
+    padding: 4px;
+    font-weight: 900;
+    font-family: var(--font);
+  }
+  .chart-box {
+    background: #FFFFFF;
+    border: 2.5px solid var(--ink);
+    border-radius: 12px;
+    padding: 10px;
+  }
+
+  /* POEC / CER / 변인 / 설계서 / 비교 */
+  .poec-step {
+    background: #F8FAFC;
+    border: 2.5px solid var(--ink);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+  }
+  .choice-btn {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 10px 14px;
+    margin-top: 8px;
+    font-size: 14px;
+    font-weight: 900;
+    font-family: var(--font);
+    background: #FFFFFF;
+    border: 2.5px solid var(--ink);
+    border-radius: 10px;
+    cursor: pointer;
+    box-shadow: 2.5px 2.5px 0px var(--ink);
+  }
+  .choice-btn.selected { background: #FEF08A; }
+  .choice-btn.correct { background: #DCFCE7; border-color: #15803D; }
+  .choice-btn.wrong { background: #FFE4E6; border-color: #E11D48; }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .var-bucket {
+    background: #F8FAFC;
+    border: 2.5px solid var(--ink);
+    border-radius: 12px;
+    padding: 12px;
+    min-height: 110px;
+  }
+  .var-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    margin: 4px;
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    background: #FFFFFF;
+    font-size: 12.5px;
+    font-weight: 900;
+    cursor: pointer;
+  }
+  .var-chip.active { background: var(--physics); color: #FFFFFF; }
+
+  /* 3D 스테이지 */
+  .stage-3d-wrap {
+    position: relative;
+    width: 100%;
+    height: 320px;
+    border: 3px solid var(--ink);
+    border-radius: 14px;
+    overflow: hidden;
+    background: #0b0508;
+    margin-bottom: 14px;
+  }
+  .stage-3d-hud {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: rgba(11, 11, 12, 0.78);
+    border: 2px solid #FFFFFF;
+    border-radius: 10px;
+    padding: 8px 12px;
+    color: #FFFFFF;
+    font-size: 13px;
+    font-weight: 900;
+  }
+
+  .steam-card {
+    background: #F8FAFC;
+    border: 2.5px solid var(--ink);
+    border-radius: 12px;
+    padding: 14px 16px;
+    box-shadow: 3px 3px 0px var(--ink);
+  }
+  .steam-tag {
+    display: inline-block;
+    background: var(--ink);
+    color: #FEF08A;
+    font-size: 11px;
+    font-weight: 900;
+    padding: 3px 8px;
+    border-radius: 6px;
+    margin-bottom: 6px;
+  }
+
+  @media (max-width: 780px) {
+    .preset-grid, .model-grid, .lab-grid, .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    .slide-card { padding: 18px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ==================== 1. 프리셋 10종 갤러리 뷰 ==================== -->
+<div id="galleryView" style="display:none;">
+  <header class="gallery-topbar">
+    <div class="gallery-topbar-inner">
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <span style="background:#FEF08A; color:#0B0B0C; font-size:12px; font-weight:900; padding:4px 10px; border-radius:6px;">PRESET STUDIO</span>
+        <h1 style="font-size:18px; font-weight:900;">🧩 2027 과학B 수업 구조 프리셋 10종</h1>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <a href="teacher-editor.html" class="btn btn-yellow btn-sm">✏️ 편집기에서 차시에 적용</a>
+        <a href="teacher.html" class="btn btn-sm">👩‍🏫 교사 허브로</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="gallery-container">
+    <section class="gallery-hero">
+      <h2>기본형 5종(A~E) + 구성주의 · 영재역량 · 다학문 융복합 5종(F~J)</h2>
+      <p>
+        개인적·사회적 구성주의, 기초·통합 탐구 기능, 서울시교육청 영재 표준 교육과정 핵심역량·인성역량, 다학문 STEAM 융합을 모두 반영한
+        <strong>10가지 인터랙티브 수업 구조 프리셋</strong>입니다. 아래에서 직접 체험해 보고, <strong>교사 편집기 → 학년·단원·차시</strong>에서 원하는 차시에 1클릭으로 연결해 바로 수업에 쓸 수 있습니다.
+      </p>
+    </section>
+
+    <div class="filter-row" id="presetFilters">
+      <button type="button" class="filter-pill active" data-cat="all">전체 10종 (A~J)</button>
+      <button type="button" class="filter-pill" data-cat="basic">📘 기본 수업형 5종 (A~E)</button>
+      <button type="button" class="filter-pill" data-cat="constructivist">🌟 구성주의 · 영재 · 융복합 5종 (F~J)</button>
+    </div>
+
+    <div class="preset-grid" id="presetGrid"></div>
+  </main>
+</div>
+
+<!-- ==================== 2. 프리셋 인터랙티브 슬라이드 플레이어 ==================== -->
+<div id="playerView" style="display:none;">
+  <header class="player-standalone-bar" id="standaloneBar">
+    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+      <a href="lesson-preset-viewer.html" class="btn btn-sm">← 프리셋 10종 목록</a>
+      <span id="standaloneTitle" style="font-size:15px; font-weight:900;"></span>
+    </div>
+    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+      <button type="button" class="btn btn-sm" id="btnPrevLocal">◀ 이전</button>
+      <span id="localPageCount" style="font-size:13px; font-weight:900; padding:0 6px;">1 / 1</span>
+      <button type="button" class="btn btn-yellow btn-sm" id="btnNextLocal">다음 ▶</button>
+    </div>
+  </header>
+
+  <main class="slide-shell">
+    <div class="competency-strip" id="competencyStrip"></div>
+    <div id="slidesContainer"></div>
+  </main>
+</div>
+
+<script src="lesson-presets.js"></script>
+<script src="science-3d-engine.js"></script>
+<script>
+  const params = new URLSearchParams(location.search);
+  const presetParam = (params.get('preset') || '').trim().toUpperCase();
+  const isEmbedded = window.parent && window.parent !== window;
+
+  function esc(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  /* =========================================================================
+     모드 1: 프리셋 10종 갤러리
+     ========================================================================= */
+  function initGalleryMode() {
+    document.getElementById('galleryView').style.display = 'block';
+    const grid = document.getElementById('presetGrid');
+    let activeCat = 'all';
+
+    function render() {
+      const list = window.DaeyoungLessonPresets.list.filter(p => activeCat === 'all' || p.category === activeCat);
+      grid.innerHTML = '';
+      list.forEach(p => {
+        const card = document.createElement('article');
+        card.className = 'preset-card';
+        const flowText = p.slides.map((s, i) => `${i + 1}. ${s.badge.replace(/^STEP\s*\d+[~\d]*\s*·\s*/i, '')}`).join(' → ');
+        card.innerHTML = `
+          <div>
+            <div class="preset-card-top">
+              <span class="preset-code-badge" style="background:${p.color};">${p.icon} 프리셋 ${p.id}</span>
+              <span class="preset-cat-tag ${p.category}">${esc(p.categoryLabel)}</span>
+            </div>
+            <h3>${esc(p.name)}</h3>
+            <div class="preset-theory">📚 ${esc(p.theory)}</div>
+            <p class="preset-summary">${esc(p.summary)}</p>
+            <div class="meta-tags">
+              ${p.inquirySkills.map(t => `<span class="meta-chip skill">탐구: ${esc(t)}</span>`).join('')}
+              ${p.subjectCompetencies.map(t => `<span class="meta-chip comp">역량: ${esc(t)}</span>`).join('')}
+              ${p.characterCompetencies.map(t => `<span class="meta-chip char">인성: ${esc(t)}</span>`).join('')}
+            </div>
+            <div class="preset-flow-list" style="margin-top:10px;">
+              <strong>수업 흐름 (${p.slides.length}단계):</strong><br>${esc(flowText)}
+            </div>
+            <div style="font-size:12px; font-weight:800; color:#64748B; margin-top:8px;">
+              💡 추천 주제: ${esc(p.sampleTopics.join(' · '))}
+            </div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">
+            <a href="lesson-preset-viewer.html?preset=${p.id}#1" class="btn btn-purple btn-sm" style="flex:1;">▶ 슬라이드 미리보기 / 체험</a>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    document.querySelectorAll('#presetFilters .filter-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#presetFilters .filter-pill').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeCat = btn.dataset.cat;
+        render();
+      });
+    });
+
+    render();
+  }
+
+  /* =========================================================================
+     모드 2: 인터랙티브 슬라이드 플레이어 (class-live.html 완벽 연동)
+     ========================================================================= */
+  function initPlayerMode(presetId) {
+    const preset = window.DaeyoungLessonPresets.getById(presetId);
+    document.title = `${preset.shortName} · 2027 과학B`;
+    document.getElementById('playerView').style.display = 'block';
+    if (isEmbedded) {
+      document.getElementById('standaloneBar').style.display = 'none';
+    } else {
+      document.getElementById('standaloneTitle').textContent = `${preset.icon} 프리셋 ${preset.id} · ${preset.name}`;
+    }
+
+    // 상단 탐구 기능 · 영재 역량 메타 배지 스트립
+    const strip = document.getElementById('competencyStrip');
+    strip.innerHTML = `
+      <span class="preset-code-badge" style="background:${preset.color}; font-size:11.5px; padding:3px 9px;">${preset.icon} 프리셋 ${preset.id} · ${esc(preset.name)}</span>
+      ${preset.inquirySkills.map(t => `<span class="meta-chip skill">탐구: ${esc(t)}</span>`).join('')}
+      ${preset.subjectCompetencies.map(t => `<span class="meta-chip comp">${esc(t)}</span>`).join('')}
+      ${preset.characterCompetencies.map(t => `<span class="meta-chip char">인성: ${esc(t)}</span>`).join('')}
+    `;
+
+    const container = document.getElementById('slidesContainer');
+    container.innerHTML = '';
+
+    let threeSceneInstance = null;
+
+    preset.slides.forEach((s, idx) => {
+      const sec = document.createElement('section');
+      sec.className = 'slide-card';
+      sec.dataset.slideIndex = String(idx);
+      const storagePrefix = `daeyoung_preset_${preset.id}_s${idx}`;
+
+      let innerHtml = `
+        <span class="slide-badge" style="background:${preset.color};">${esc(s.badge)}</span>
+        <h1 class="slide-title">${esc(s.title)}</h1>
+      `;
+
+      if (s.type === 'intro') {
+        innerHtml += `
+          ${s.objective ? `<div class="objective-box">🎯 학습 목표: ${esc(s.objective)}</div>` : ''}
+          <p class="slide-body">${esc(s.body)}</p>
+          <div class="panel-sub">
+            <label style="display:block; font-size:13.5px; font-weight:900; margin-bottom:7px;">✍️ ${esc(s.promptQuestion || '내 생각 먼저 적어보기:')}</label>
+            <textarea class="input-box" data-persist="${storagePrefix}_intro" placeholder="${esc(s.placeholder || '')}"></textarea>
+          </div>
+        `;
+      } else if (s.type === 'review' || s.type === 'blanks') {
+        const linesHtml = (s.blanks || []).map(line => {
+          const parsed = esc(line).replace(/\{\{(.+?)\}\}/g, '<span class="blank-token" role="button" tabindex="0">$1</span>');
+          return `<div class="blank-line">${parsed}</div>`;
+        }).join('');
+        innerHtml += `
+          <p class="slide-body">${esc(s.body)}</p>
+          ${linesHtml}
+          <button type="button" class="btn btn-yellow btn-sm" data-reveal-all="${idx}">👀 빈칸 모두 열기 / 가리기</button>
+        `;
+      } else if (s.type === 'model') {
+        innerHtml += `
+          <p class="slide-body">${esc(s.body)}</p>
+          <div class="model-grid" data-model-idx="${idx}">
+            <div class="panel-sub">
+              <div style="margin-bottom:12px;">
+                <label style="font-size:13.5px; font-weight:900; display:flex; justify-content:space-between;">
+                  <span>${esc(s.sliderA.label)}</span>
+                  <strong data-val-a="${idx}">${s.sliderA.def}${esc(s.sliderA.unit)}</strong>
+                </label>
+                <input type="range" min="${s.sliderA.min}" max="${s.sliderA.max}" value="${s.sliderA.def}" data-range-a="${idx}" style="width:100%; accent-color:${s.sliderA.color}; margin-top:6px;">
+              </div>
+              <div>
+                <label style="font-size:13.5px; font-weight:900; display:flex; justify-content:space-between;">
+                  <span>${esc(s.sliderB.label)}</span>
+                  <strong data-val-b="${idx}">${s.sliderB.def}${esc(s.sliderB.unit)}</strong>
+                </label>
+                <input type="range" min="${s.sliderB.min}" max="${s.sliderB.max}" value="${s.sliderB.def}" data-range-b="${idx}" style="width:100%; accent-color:${s.sliderB.color}; margin-top:6px;">
+              </div>
+              <div data-model-summary="${idx}" style="margin-top:14px; padding:10px 12px; background:#FEF9C3; border:2px solid #0B0B0C; border-radius:9px; font-size:13.5px; font-weight:900; line-height:1.6;"></div>
+            </div>
+            <div class="panel-sub">
+              <div style="font-size:13px; font-weight:900;">생성된 모형 (${esc(s.productName)})</div>
+              <div class="particle-stage" data-stage-prod="${idx}"></div>
+              <div style="font-size:13px; font-weight:900; margin-top:10px;">반응 후 남는 입자</div>
+              <div class="particle-stage" data-stage-left="${idx}" style="min-height:56px;"></div>
+            </div>
+          </div>
+        `;
+      } else if (s.type === 'lab-table') {
+        const rowsHtml = (s.rows || []).map((r, ri) => `
+          <tr>
+            <td><input type="number" step="0.1" value="${r.x}" data-lab-x="${idx}:${ri}"></td>
+            <td><input type="number" step="0.1" value="${r.y}" data-lab-y="${idx}:${ri}"></td>
+          </tr>
+        `).join('');
+        innerHtml += `
+          <p class="slide-body">${esc(s.body)}</p>
+          <div class="lab-grid">
+            <table class="lab-table">
+              <thead><tr><th>${esc(s.xLabel)}</th><th>${esc(s.yLabel)}</th></tr></thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+            <div class="chart-box">
+              <svg data-lab-svg="${idx}" viewBox="0 0 460 270" style="width:100%; height:auto; display:block;"></svg>
+            </div>
+          </div>
+        `;
+      } else if (s.type === 'typing-3d') {
+        const stageBtns = (s.stages || []).map((st, si) => `
+          <button type="button" class="btn btn-sm" data-3d-jump="${si}">${si + 1}. ${esc(st.ko)}</button>
+        `).join('');
+        innerHtml += `
+          <p class="slide-body">${esc(s.body)}</p>
+          <div class="stage-3d-wrap" id="stage3dHost">
+            <div class="stage-3d-hud">
+              <span id="hud3dPrompt">로딩 중...</span>
+              <span id="hud3dStats">0 / ${(s.stages || []).length}</span>
+            </div>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:10px;">
+            <input type="text" id="typing3dInput" class="input-box" style="min-height:auto; flex:1 1 220px;" placeholder="위 제시어를 똑같이 입력하고 Enter (또는 아래 단계 버튼 클릭)">
+            <button type="button" class="btn btn-purple btn-sm" id="btnTyping3dNext">다음 단계 전환 ▶</button>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px;">${stageBtns}</div>
+        `;
+      } else if (s.type === 'compare') {
+        const itemsHtml = (s.items || []).map((it, ii) => `
+          <div class="panel-sub" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+            <span style="font-size:14px; font-weight:900;">${ii + 1}. ${esc(it.text)}</span>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <button type="button" class="btn btn-sm" data-cmp="${idx}:${ii}:left">왼쪽 분류</button>
+              <button type="button" class="btn btn-sm" data-cmp="${idx}:${ii}:right">오른쪽 분류</button>
+              <span data-cmp-res="${idx}:${ii}" style="font-size:12.5px; font-weight:900; min-width:54px;"></span>
+            </div>
+          </div>
+        `).join('');
+        innerHtml += `
+          <div class="grid-2" style="margin-bottom:12px;">
+            <div class="objective-box" style="background:#FFE4E6; margin:0;">${esc(s.leftTitle)}</div>
+            <div class="objective-box" style="background:#DBEAFE; margin:0;">${esc(s.rightTitle)}</div>
+          </div>
+          ${itemsHtml}
+        `;
+      } else if (s.type === 'poec') {
+        const choicesHtml = (s.predictChoices || []).map((ch, ci) => `
+          <button type="button" class="choice-btn" data-poec-pick="${idx}:${ci}">${ci + 1}. ${esc(ch)}</button>
+        `).join('');
+        innerHtml += `
+          <div class="poec-step">
+            <div style="font-size:14px; font-weight:900; color:#EA580C; margin-bottom:6px;">① 예측 (Predict) — 실험 전 나의 처음 생각</div>
+            <p class="slide-body" style="margin-bottom:8px;">${esc(s.scenario)}</p>
+            ${choicesHtml}
+            <textarea class="input-box" style="margin-top:10px;" data-persist="${storagePrefix}_poec_pre" placeholder="그렇게 예측한 이유를 내 말로 먼저 적어보세요..."></textarea>
+          </div>
+          <div class="poec-step" style="background:#FFF7ED;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <span style="font-size:14px; font-weight:900; color:#0B0B0C;">② 관찰 (Observe) — 실제 실험 결과 확인</span>
+              <button type="button" class="btn btn-purple btn-sm" data-poec-reveal="${idx}">🔍 관찰 결과 공개하기</button>
+            </div>
+            <div data-poec-result="${idx}" style="display:none; margin-top:10px; padding:12px; background:#FFFFFF; border:2px solid #0B0B0C; border-radius:9px;">
+              <div style="font-size:15px; font-weight:900; color:#E8004F; margin-bottom:6px;">${esc(s.revealTitle)}</div>
+              <div style="font-size:14px; font-weight:700; line-height:1.65; color:#1E293B;">${esc(s.revealBody)}</div>
+            </div>
+          </div>
+          <div class="poec-step" style="background:#ECFDF5;">
+            <div style="font-size:14px; font-weight:900; color:#065F46; margin-bottom:6px;">③ 설명 재구성 (Explain) — 내 생각의 변화 (전 → 후)</div>
+            <textarea class="input-box" data-persist="${storagePrefix}_poec_post" placeholder="예측과 실제 결과가 같았나요, 달랐나요? 과학 원리로 내 생각을 새롭게 다시 설명해 보세요!"></textarea>
+          </div>
+        `;
+      } else if (s.type === 'variables') {
+        const chipsHtml = (s.chips || []).map((c, ci) => `
+          <button type="button" class="var-chip" data-var-chip="${idx}:${ci}">${esc(c)}</button>
+        `).join('');
+        innerHtml += `
+          <p class="slide-body">${esc(s.body)}</p>
+          <div style="font-size:12.5px; font-weight:800; color:#5200FF; margin-bottom:8px;">💡 ${esc(s.exampleNote || '')} (아래 변인 칩을 누른 뒤 넣고 싶은 상자를 클릭하세요)</div>
+          <div class="panel-sub" style="margin-bottom:12px;" data-var-pool="${idx}">${chipsHtml}</div>
+          <div class="grid-3">
+            <div class="var-bucket" data-var-target="${idx}:ind" style="background:#EEF2FF; cursor:pointer;">
+              <div style="font-size:13px; font-weight:900; color:#5200FF; margin-bottom:6px;">🎯 조작(독립) 변인<br><span style="font-size:11px; color:#475569;">다르게 변화시킬 조건 (1개)</span></div>
+              <div data-var-list="${idx}:ind"></div>
+            </div>
+            <div class="var-bucket" data-var-target="${idx}:dep" style="background:#FFE4E6; cursor:pointer;">
+              <div style="font-size:13px; font-weight:900; color:#E8004F; margin-bottom:6px;">📏 종속 변인<br><span style="font-size:11px; color:#475569;">결과로 측정할 값</span></div>
+              <div data-var-list="${idx}:dep"></div>
+            </div>
+            <div class="var-bucket" data-var-target="${idx}:ctrl" style="background:#ECFDF5; cursor:pointer;">
+              <div style="font-size:13px; font-weight:900; color:#059669; margin-bottom:6px;">🔒 통제 변인<br><span style="font-size:11px; color:#475569;">일정하게 유지할 조건</span></div>
+              <div data-var-list="${idx}:ctrl"></div>
+            </div>
+          </div>
+          <textarea class="input-box" style="margin-top:12px;" data-persist="${storagePrefix}_hypo" placeholder="내 실험 가설 작성: 만약 [조작 변인]을 변화시키면, [종속 변인]이 어떻게 달라질 것이다. 왜냐하면..."></textarea>
+        `;
+      } else if (s.type === 'cer') {
+        innerHtml += `
+          <p class="slide-body">${esc(s.prompt)}</p>
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <div class="panel-sub" style="background:#EEF2FF;">
+              <label style="font-size:13.5px; font-weight:900; display:block; margin-bottom:5px;">1️⃣ 주장 (Claim)</label>
+              <textarea class="input-box" data-persist="${storagePrefix}_cer_c" placeholder="${esc(s.claimPlaceholder || '')}"></textarea>
+            </div>
+            <div class="panel-sub" style="background:#FEF9C3;">
+              <label style="font-size:13.5px; font-weight:900; display:block; margin-bottom:5px;">2️⃣ 근거 (Evidence — 데이터 · 관찰 · 사례)</label>
+              <textarea class="input-box" data-persist="${storagePrefix}_cer_e" placeholder="${esc(s.evidencePlaceholder || '')}"></textarea>
+            </div>
+            <div class="panel-sub" style="background:#ECFDF5;">
+              <label style="font-size:13.5px; font-weight:900; display:block; margin-bottom:5px;">3️⃣ 추론 · 한계 점검 (Reasoning)</label>
+              <textarea class="input-box" data-persist="${storagePrefix}_cer_r" placeholder="${esc(s.reasoningPlaceholder || '')}"></textarea>
+            </div>
+          </div>
+        `;
+      } else if (s.type === 'peer-feedback') {
+        innerHtml += `
+          <div class="objective-box" style="background:#EEF2FF;">🤝 ${esc(s.guide)}</div>
+          <div class="grid-2">
+            <div class="panel-sub" style="background:#ECFDF5;">
+              <label style="font-size:13.5px; font-weight:900; display:block; margin-bottom:6px;">👍 ${esc(s.col1)}</label>
+              <textarea class="input-box" style="min-height:130px;" data-persist="${storagePrefix}_pf1" placeholder="구체적인 과학적 근거와 함께 잘한 점을 적어주세요..."></textarea>
+            </div>
+            <div class="panel-sub" style="background:#FFF7ED;">
+              <label style="font-size:13.5px; font-weight:900; display:block; margin-bottom:6px;">🔧 ${esc(s.col2)}</label>
+              <textarea class="input-box" style="min-height:130px;" data-persist="${storagePrefix}_pf2" placeholder="더 나아질 수 있는 보완 아이디어와 내가 새롭게 수정한 생각을 적어주세요..."></textarea>
+            </div>
+          </div>
+        `;
+      } else if (s.type === 'design-maker') {
+        innerHtml += `
+          <p class="slide-body">${esc(s.body)}</p>
+          <div class="grid-2">
+            <div class="panel-sub">
+              <label style="font-size:13px; font-weight:900; display:block; margin-bottom:5px;">🏷️ 장치 / 모델 이름 &amp; 배려 대상</label>
+              <textarea class="input-box" data-persist="${storagePrefix}_dm1" placeholder="예: 복사열 차단 쿨링 휠체어 (폭염 속 휠체어 이용자)"></textarea>
+            </div>
+            <div class="panel-sub" style="background:#FEF9C3;">
+              <label style="font-size:13px; font-weight:900; display:block; margin-bottom:5px;">🔬 적용된 과학 원리 (핵심 개념)</label>
+              <textarea class="input-box" data-persist="${storagePrefix}_dm2" placeholder="예: 흰색 반사 시트(복사 흡수 최소화) + 비열이 큰 소재 + 통풍 대류 팬"></textarea>
+            </div>
+            <div class="panel-sub" style="background:#EEF2FF;">
+              <label style="font-size:13px; font-weight:900; display:block; margin-bottom:5px;">⚙️ 작동 방식 &amp; 기대 효과</label>
+              <textarea class="input-box" data-persist="${storagePrefix}_dm3" placeholder="사용할 때 어떤 과학적 변화가 일어나 문제가 해결되는지 설명..."></textarea>
+            </div>
+            <div class="panel-sub" style="background:#FFF1F2;">
+              <label style="font-size:13px; font-weight:900; display:block; margin-bottom:5px;">⚠️ 예상되는 한계점 &amp; 개선 방향</label>
+              <textarea class="input-box" data-persist="${storagePrefix}_dm4" placeholder="무게·비용·배터리 과열 등 현실적 한계와 보완 계획..."></textarea>
+            </div>
+          </div>
+        `;
+      } else if (s.type === 'multidisciplinary') {
+        const cardsHtml = (s.cards || []).map(c => `
+          <div class="steam-card">
+            <span class="steam-tag">${esc(c.tag)}</span>
+            <h3 style="font-size:16px; font-weight:900; margin-bottom:6px;">${esc(c.title)}</h3>
+            <p style="font-size:13.5px; font-weight:700; color:#334155; line-height:1.6;">${esc(c.body)}</p>
+          </div>
+        `).join('');
+        innerHtml += `
+          ${s.subtitle ? `<div class="objective-box" style="background:#EEF2FF;">🌐 ${esc(s.subtitle)}</div>` : ''}
+          <div class="${(s.cards || []).length >= 3 ? 'grid-3' : 'grid-2'}" style="margin-bottom:14px;">${cardsHtml}</div>
+          <div class="panel-sub">
+            <label style="font-size:13.5px; font-weight:900; display:block; margin-bottom:6px;">💭 ${esc(s.reflectionPrompt || '융합 성찰 기록:')}</label>
+            <textarea class="input-box" data-persist="${storagePrefix}_multi" placeholder="자유롭게 생각을 기록해 보세요..."></textarea>
+          </div>
+        `;
+      } else if (s.type === 'quiz') {
+        const optsHtml = (s.options || []).map((o, oi) => `
+          <button type="button" class="choice-btn" data-quiz="${idx}:${oi}">${esc(o.text)}</button>
+        `).join('');
+        innerHtml += `
+          <p class="slide-body" style="font-size:17px; color:#0B0B0C;">${esc(s.question)}</p>
+          ${optsHtml}
+          <div data-quiz-fb="${idx}" style="margin-top:12px; font-size:14.5px; font-weight:900; min-height:24px;"></div>
+        `;
+      }
+
+      sec.innerHTML = innerHtml;
+      container.appendChild(sec);
+    });
+
+    // === 인터랙션 바인딩 ===
+
+    // 1) 텍스트 입력 자동 저장 (개인 태블릿 기기 기억)
+    container.querySelectorAll('[data-persist]').forEach(el => {
+      const k = el.dataset.persist;
+      try { el.value = localStorage.getItem(k) || ''; } catch {}
+      el.addEventListener('input', () => {
+        try { localStorage.setItem(k, el.value); } catch {}
+      });
+    });
+
+    // 2) 빈칸 토글
+    container.querySelectorAll('.blank-token').forEach(tok => {
+      const toggle = () => tok.classList.toggle('revealed');
+      tok.addEventListener('click', toggle);
+      tok.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+    });
+    container.querySelectorAll('[data-reveal-all]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const card = btn.closest('.slide-card');
+        const toks = Array.from(card.querySelectorAll('.blank-token'));
+        const allOpen = toks.every(t => t.classList.contains('revealed'));
+        toks.forEach(t => t.classList.toggle('revealed', !allOpen));
+      });
+    });
+
+    // 3) 인터랙티브 모형 슬라이더
+    preset.slides.forEach((s, idx) => {
+      if (s.type !== 'model') return;
+      const rA = container.querySelector(`[data-range-a="${idx}"]`);
+      const rB = container.querySelector(`[data-range-b="${idx}"]`);
+      const vA = container.querySelector(`[data-val-a="${idx}"]`);
+      const vB = container.querySelector(`[data-val-b="${idx}"]`);
+      const sumEl = container.querySelector(`[data-model-summary="${idx}"]`);
+      const prodEl = container.querySelector(`[data-stage-prod="${idx}"]`);
+      const leftEl = container.querySelector(`[data-stage-left="${idx}"]`);
+
+      function updateModel() {
+        const a = Number(rA.value);
+        const b = Number(rB.value);
+        vA.textContent = `${a}${s.sliderA.unit}`;
+        vB.textContent = `${b}${s.sliderB.unit}`;
+        const made = Math.min(Math.floor(a / s.ratioA), Math.floor(b / s.ratioB));
+        const remA = a - made * s.ratioA;
+        const remB = b - made * s.ratioB;
+        const prodMass = made * (s.ratioA * s.sliderA.mass + s.ratioB * s.sliderB.mass);
+
+        sumEl.innerHTML =
+          `생성량: <span style="color:#5200FF;">${esc(s.productName)} ${made}개 (총 ${prodMass})</span><br>` +
+          `남는 입자: A ${remA}개 · B ${remB}개` +
+          (remA === 0 && remB === 0 ? ' (딱 맞게 완전 반응!)' : (remA > 0 ? ' → B가 한계 반응물!' : ' → A가 한계 반응물!'));
+
+        prodEl.innerHTML = '';
+        for (let i = 0; i < made; i++) {
+          prodEl.innerHTML += `<span class="molecule-pair"><span class="dot-atom" style="background:${s.sliderA.color};">A</span><span class="dot-atom" style="background:${s.sliderB.color};">B</span></span>`;
+        }
+        leftEl.innerHTML = '';
+        for (let i = 0; i < remA; i++) leftEl.innerHTML += `<span class="dot-atom" style="background:${s.sliderA.color};">A</span>`;
+        for (let i = 0; i < remB; i++) leftEl.innerHTML += `<span class="dot-atom" style="background:${s.sliderB.color};">B</span>`;
+        if (remA === 0 && remB === 0) leftEl.innerHTML = '<span style="font-size:13px; font-weight:800; color:#64748B;">남는 입자 없음</span>';
+      }
+      rA.addEventListener('input', updateModel);
+      rB.addEventListener('input', updateModel);
+      updateModel();
+    });
+
+    // 4) 실험 데이터 표 → 자동 SVG 그래프
+    preset.slides.forEach((s, idx) => {
+      if (s.type !== 'lab-table') return;
+      const svg = container.querySelector(`[data-lab-svg="${idx}"]`);
+      function drawChart() {
+        const pts = (s.rows || []).map((_, ri) => {
+          const x = parseFloat(container.querySelector(`[data-lab-x="${idx}:${ri}"]`).value);
+          const y = parseFloat(container.querySelector(`[data-lab-y="${idx}:${ri}"]`).value);
+          return { x: isNaN(x) ? 0 : x, y: isNaN(y) ? 0 : y };
+        });
+        const pad = { l: 50, r: 20, t: 22, b: 40 };
+        const W = 460, H = 270;
+        const minX = Math.min(...pts.map(p => p.x));
+        const maxX = Math.max(...pts.map(p => p.x), minX + 1);
+        const minY = Math.floor(Math.min(...pts.map(p => p.y)) - 1);
+        const maxY = Math.ceil(Math.max(...pts.map(p => p.y)) + 1);
+        const sx = x => pad.l + ((x - minX) / (maxX - minX)) * (W - pad.l - pad.r);
+        const sy = y => H - pad.b - ((y - minY) / Math.max(1, maxY - minY)) * (H - pad.t - pad.b);
+
+        let grid = '';
+        for (let i = 0; i <= 4; i++) {
+          const gy = pad.t + (i / 4) * (H - pad.t - pad.b);
+          const val = (maxY - (i / 4) * (maxY - minY)).toFixed(1);
+          grid += `<line x1="${pad.l}" y1="${gy}" x2="${W - pad.r}" y2="${gy}" stroke="#E2E8F0" stroke-width="1.5"/>`;
+          grid += `<text x="${pad.l - 8}" y="${gy + 4}" text-anchor="end" font-size="11" font-weight="800" fill="#475569">${val}</text>`;
+        }
+        const poly = pts.map(p => `${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join(' ');
+        const circles = pts.map(p => `
+          <circle cx="${sx(p.x).toFixed(1)}" cy="${sy(p.y).toFixed(1)}" r="5" fill="#E8004F" stroke="#0B0B0C" stroke-width="2"/>
+          <text x="${sx(p.x).toFixed(1)}" y="${H - pad.b + 16}" text-anchor="middle" font-size="10.5" font-weight="800" fill="#475569">${p.x}</text>
+        `).join('');
+
+        svg.innerHTML = `
+          ${grid}
+          <line x1="${pad.l}" y1="${pad.t}" x2="${pad.l}" y2="${H - pad.b}" stroke="#0B0B0C" stroke-width="2.5"/>
+          <line x1="${pad.l}" y1="${H - pad.b}" x2="${W - pad.r}" y2="${H - pad.b}" stroke="#0B0B0C" stroke-width="2.5"/>
+          <polyline fill="none" stroke="#5200FF" stroke-width="3.5" points="${poly}"/>
+          ${circles}
+          <text x="${W / 2}" y="${H - 6}" text-anchor="middle" font-size="12" font-weight="900" fill="#0B0B0C">${esc(s.xLabel)}</text>
+          <text x="14" y="${H / 2}" text-anchor="middle" font-size="12" font-weight="900" fill="#0B0B0C" transform="rotate(-90 14 ${H / 2})">${esc(s.yLabel)}</text>
+        `;
+      }
+      container.querySelectorAll(`[data-lab-x^="${idx}:"], [data-lab-y^="${idx}:"]`).forEach(inp => {
+        inp.addEventListener('input', drawChart);
+      });
+      drawChart();
+    });
+
+    // 5) 비교·분류 활동
+    container.querySelectorAll('[data-cmp]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const [sIdx, iIdx, pick] = btn.dataset.cmp.split(':');
+        const item = preset.slides[Number(sIdx)].items[Number(iIdx)];
+        const resEl = container.querySelector(`[data-cmp-res="${sIdx}:${iIdx}"]`);
+        const ok = item.answer === pick;
+        resEl.textContent = ok ? '✅ 정답!' : '❌ 다시!';
+        resEl.style.color = ok ? '#059669' : '#E11D48';
+      });
+    });
+
+    // 6) POEC 선택 & 관찰 공개
+    container.querySelectorAll('[data-poec-pick]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const [sIdx] = btn.dataset.poecPick.split(':');
+        container.querySelectorAll(`[data-poec-pick^="${sIdx}:"]`).forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+      });
+    });
+    container.querySelectorAll('[data-poec-reveal]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const box = container.querySelector(`[data-poec-result="${btn.dataset.poecReveal}"]`);
+        if (box) box.style.display = box.style.display === 'none' ? 'block' : 'none';
+      });
+    });
+
+    // 7) 변인 분류 보드
+    let selectedVarChip = null;
+    container.querySelectorAll('[data-var-chip]').forEach(chip => {
+      chip.addEventListener('click', (e) => {
+        e.stopPropagation();
+        container.querySelectorAll('[data-var-chip]').forEach(c => c.classList.remove('active'));
+        chip.classList.add('active');
+        selectedVarChip = chip;
+      });
+    });
+    container.querySelectorAll('[data-var-target]').forEach(bucket => {
+      bucket.addEventListener('click', () => {
+        if (!selectedVarChip) return;
+        const listEl = bucket.querySelector('[data-var-list]');
+        if (listEl) {
+          selectedVarChip.classList.remove('active');
+          listEl.appendChild(selectedVarChip);
+          selectedVarChip = null;
+        }
+      });
+    });
+
+    // 8) 확인 퀴즈
+    container.querySelectorAll('[data-quiz]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const [sIdx, oIdx] = btn.dataset.quiz.split(':').map(Number);
+        const opt = preset.slides[sIdx].options[oIdx];
+        container.querySelectorAll(`[data-quiz^="${sIdx}:"]`).forEach(b => b.classList.remove('correct', 'wrong'));
+        btn.classList.add(opt.correct ? 'correct' : 'wrong');
+        const fb = container.querySelector(`[data-quiz-fb="${sIdx}"]`);
+        fb.textContent = (opt.correct ? '✅ ' : '💡 ') + opt.feedback;
+        fb.style.color = opt.correct ? '#059669' : '#E11D48';
+      });
+    });
+
+    // 9) 3D 시뮬레이션 + 개념 타자 (프리셋 C)
+    const typing3dSlide = preset.slides.find(s => s.type === 'typing-3d');
+    if (typing3dSlide && window.Science3DEngine) {
+      const stages = typing3dSlide.stages || [];
+      let stIdx = 0;
+      const hudPrompt = document.getElementById('hud3dPrompt');
+      const hudStats = document.getElementById('hud3dStats');
+      const tInput = document.getElementById('typing3dInput');
+      const sfx = window.Science3DEngine.createSoundFX();
+
+      function apply3dStage(i) {
+        stIdx = ((i % stages.length) + stages.length) % stages.length;
+        const cur = stages[stIdx];
+        if (hudPrompt) hudPrompt.textContent = `🎯 "${cur.ko}" — ${cur.hint}`;
+        if (hudStats) hudStats.textContent = `${stIdx + 1} / ${stages.length}단계`;
+        if (threeSceneInstance) {
+          threeSceneInstance.setStage({
+            formation: cur.formation,
+            cameraZ: cur.cameraZ,
+            backgroundColor: cur.bg
+          });
+        }
+      }
+
+      window.Science3DEngine.loadThree().then(() => {
+        const host = document.getElementById('stage3dHost');
+        if (host) {
+          threeSceneInstance = window.Science3DEngine.createScene(host, {});
+          apply3dStage(0);
+        }
+      }).catch(() => {
+        if (hudPrompt) hudPrompt.textContent = '3D 엔진 로드 대기 (네트워크 연결 시 3D 시각화 자동 표시)';
+      });
+
+      container.querySelectorAll('[data-3d-jump]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          sfx.playCorrect();
+          apply3dStage(Number(btn.dataset.3dJump));
+        });
+      });
+      document.getElementById('btnTyping3dNext')?.addEventListener('click', () => {
+        sfx.playCorrect();
+        apply3dStage(stIdx + 1);
+      });
+      tInput?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          const cur = stages[stIdx];
+          if (tInput.value.trim() === cur.ko) {
+            sfx.playComplete();
+            tInput.value = '';
+            apply3dStage(stIdx + 1);
+          } else {
+            sfx.playWrong();
+          }
+        }
+      });
+    }
+
+    // === 슬라이드 이동 & class-live.html 동기화 ===
+    const cards = Array.from(container.querySelectorAll('.slide-card'));
+    let current = 0;
+
+    function showSlide(idx) {
+      current = Math.max(0, Math.min(cards.length - 1, idx));
+      cards.forEach((c, i) => c.classList.toggle('active', i === current));
+      const countEl = document.getElementById('localPageCount');
+      if (countEl) countEl.textContent = `${current + 1} / ${cards.length}`;
+      if (threeSceneInstance) setTimeout(() => threeSceneInstance.resize(), 40);
+      if (isEmbedded) {
+        window.parent.postMessage({
+          type: 'SLIDE_STATUS',
+          currentIndex: current,
+          totalSlides: cards.length
+        }, '*');
+      }
+    }
+
+    document.getElementById('btnPrevLocal')?.addEventListener('click', () => showSlide(current - 1));
+    document.getElementById('btnNextLocal')?.addEventListener('click', () => showSlide(current + 1));
+
+    window.addEventListener('message', (e) => {
+      const msg = e.data;
+      if (msg && msg.type === 'TEACHER_SYNC_SLIDE') {
+        showSlide(Number(msg.slideIndex) || 0);
+      }
+    });
+
+    const initialHash = parseInt(location.hash.replace('#', ''), 10);
+    showSlide(isNaN(initialHash) ? 0 : initialHash - 1);
+  }
+
+  if (presetParam) {
+    initPlayerMode(presetParam);
+  } else {
+    initGalleryMode();
+  }
+</script>
+</body>
+</html>
