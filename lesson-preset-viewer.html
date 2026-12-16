@@ -1169,7 +1169,7 @@
       container.querySelectorAll('[data-3d-jump]').forEach(btn => {
         btn.addEventListener('click', () => {
           sfx.playCorrect();
-          apply3dStage(Number(btn.dataset.3dJump));
+          apply3dStage(Number(btn.getAttribute('data-3d-jump')));
         });
       });
       document.getElementById('btnTyping3dNext')?.addEventListener('click', () => {
