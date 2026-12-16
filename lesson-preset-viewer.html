@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>수업 구조 프리셋 10종 · 2027 과학B</title>
+<title>수업 유형 10종 · 2027 과학B</title>
 <link rel="stylesheet" href="https://hangeul.pstatic.net/hangeul_static/css/nanum-square-neo.css">
 <style>
   :root {
@@ -529,13 +529,13 @@
 </head>
 <body>
 
-<!-- ==================== 1. 프리셋 10종 갤러리 뷰 ==================== -->
+<!-- ==================== 1. 수업 유형 10종 갤러리 뷰 ==================== -->
 <div id="galleryView" style="display:none;">
   <header class="gallery-topbar">
     <div class="gallery-topbar-inner">
       <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-        <span style="background:#FEF08A; color:#0B0B0C; font-size:12px; font-weight:900; padding:4px 10px; border-radius:6px;">PRESET STUDIO</span>
-        <h1 style="font-size:18px; font-weight:900;">🧩 2027 과학B 수업 구조 프리셋 10종</h1>
+        <span style="background:#FEF08A; color:#0B0B0C; font-size:12px; font-weight:900; padding:4px 10px; border-radius:6px;">수업 설계</span>
+        <h1 style="font-size:18px; font-weight:900;">🧩 2027 과학B 수업 유형 10종</h1>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <a href="teacher-editor.html" class="btn btn-yellow btn-sm">✏️ 편집기에서 차시에 적용</a>
@@ -549,7 +549,7 @@
       <h2>기본형 5종(A~E) + 구성주의 · 영재역량 · 다학문 융복합 5종(F~J)</h2>
       <p>
         개인적·사회적 구성주의, 기초·통합 탐구 기능, 서울시교육청 영재 표준 교육과정 핵심역량·인성역량, 다학문 STEAM 융합을 모두 반영한
-        <strong>10가지 인터랙티브 수업 구조 프리셋</strong>입니다. 아래에서 직접 체험해 보고, <strong>교사 편집기 → 학년·단원·차시</strong>에서 원하는 차시에 1클릭으로 연결해 바로 수업에 쓸 수 있습니다.
+        <strong>10가지 인터랙티브 수업 유형</strong>입니다. 아래에서 직접 체험해 보고, <strong>교사 편집기 → 학년·단원·차시</strong>에서 원하는 차시에 1클릭으로 연결해 바로 수업에 쓸 수 있습니다.
       </p>
     </section>
 
@@ -563,11 +563,11 @@
   </main>
 </div>
 
-<!-- ==================== 2. 프리셋 인터랙티브 슬라이드 플레이어 ==================== -->
+<!-- ==================== 2. 수업 유형 인터랙티브 슬라이드 플레이어 ==================== -->
 <div id="playerView" style="display:none;">
   <header class="player-standalone-bar" id="standaloneBar">
     <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-      <a href="lesson-preset-viewer.html" class="btn btn-sm">← 프리셋 10종 목록</a>
+      <a href="lesson-preset-viewer.html" class="btn btn-sm">← 수업 유형 10종 목록</a>
       <span id="standaloneTitle" style="font-size:15px; font-weight:900;"></span>
     </div>
     <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
@@ -599,7 +599,7 @@
   }
 
   /* =========================================================================
-     모드 1: 프리셋 10종 갤러리
+     모드 1: 수업 유형 10종 갤러리
      ========================================================================= */
   function initGalleryMode() {
     document.getElementById('galleryView').style.display = 'block';
@@ -616,7 +616,7 @@
         card.innerHTML = `
           <div>
             <div class="preset-card-top">
-              <span class="preset-code-badge" style="background:${p.color};">${p.icon} 프리셋 ${p.id}</span>
+              <span class="preset-code-badge" style="background:${p.color};">${p.icon} 유형 ${p.id}</span>
               <span class="preset-cat-tag ${p.category}">${esc(p.categoryLabel)}</span>
             </div>
             <h3>${esc(p.name)}</h3>
@@ -664,13 +664,13 @@
     if (isEmbedded) {
       document.getElementById('standaloneBar').style.display = 'none';
     } else {
-      document.getElementById('standaloneTitle').textContent = `${preset.icon} 프리셋 ${preset.id} · ${preset.name}`;
+      document.getElementById('standaloneTitle').textContent = `${preset.icon} 유형 ${preset.id} · ${preset.name}`;
     }
 
     // 상단 탐구 기능 · 영재 역량 메타 배지 스트립
     const strip = document.getElementById('competencyStrip');
     strip.innerHTML = `
-      <span class="preset-code-badge" style="background:${preset.color}; font-size:11.5px; padding:3px 9px;">${preset.icon} 프리셋 ${preset.id} · ${esc(preset.name)}</span>
+      <span class="preset-code-badge" style="background:${preset.color}; font-size:11.5px; padding:3px 9px;">${preset.icon} 유형 ${preset.id} · ${esc(preset.name)}</span>
       ${preset.inquirySkills.map(t => `<span class="meta-chip skill">탐구: ${esc(t)}</span>`).join('')}
       ${preset.subjectCompetencies.map(t => `<span class="meta-chip comp">${esc(t)}</span>`).join('')}
       ${preset.characterCompetencies.map(t => `<span class="meta-chip char">인성: ${esc(t)}</span>`).join('')}
@@ -1131,7 +1131,7 @@
       });
     });
 
-    // 9) 3D 시뮬레이션 + 개념 타자 (프리셋 C)
+    // 9) 3D 시뮬레이션 + 개념 타자 (유형 C)
     const typing3dSlide = preset.slides.find(s => s.type === 'typing-3d');
     if (typing3dSlide && window.Science3DEngine) {
       const stages = typing3dSlide.stages || [];
