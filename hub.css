@@ -377,9 +377,12 @@ body {
 .btn-tool {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  padding: 8px 14px;
+  min-height: 36px;
+  padding: 6px 14px;
   font-size: 13px;
+  line-height: 1.2;
   font-weight: 900;
   font-family: var(--font-family);
   border: 2px solid #0B0B0C;
@@ -390,6 +393,8 @@ body {
   box-shadow: 2.5px 2.5px 0px #0B0B0C;
   transition: transform 0.08s, box-shadow 0.08s;
   user-select: none;
+  appearance: none;
+  -webkit-appearance: none;
 }
 .btn-tool:hover {
   transform: translateY(-1px);
@@ -832,8 +837,10 @@ body.is-teacher-mode .lesson-check-circle-mini:hover {
   align-items: center;
   justify-content: center;
   gap: 6px;
+  min-height: 44px;
   padding: 10px 20px;
   font-size: 14px;
+  line-height: 1.2;
   font-weight: 900;
   font-family: var(--font-family);
   border: 2.5px solid #0B0B0C;
@@ -844,6 +851,9 @@ body.is-teacher-mode .lesson-check-circle-mini:hover {
   user-select: none;
   white-space: nowrap;
   max-width: 100%;
+  vertical-align: middle;
+  appearance: none;
+  -webkit-appearance: none;
 }
 .btn-teacher {
   background: var(--color-physics);
@@ -947,7 +957,8 @@ body.is-teacher-mode .editable-field:focus {
     white-space: normal;
   }
   .btn-action {
-    padding: 9px 14px;
+    min-height: 40px;
+    padding: 8px 14px;
     font-size: 13px;
   }
 }

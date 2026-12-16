@@ -634,7 +634,7 @@
       addLessonRow.style.flexWrap = 'wrap';
       addLessonRow.style.gap = '10px';
       addLessonRow.innerHTML = `
-        <button class="btn-action" style="padding: 6px 14px; font-size: 13px; background: #FFFFFF; border-style: dashed;"
+        <button class="btn-action" style="min-height: auto; padding: 6px 14px; font-size: 13px; background: #FFFFFF; border-style: dashed;"
                 onclick="handleAddLesson('${unit.unitId}')">
           + ${unit.lessons.length + 1}차시 추가
         </button>
